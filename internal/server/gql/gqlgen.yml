@@ -95,6 +95,8 @@ models:
     model:
       - github.com/ldm2060/axonhub/internal/objects.ChannelRealtimeConfig
   ChannelRealtimeConfigInput:
+    model:
+      - github.com/ldm2060/axonhub/internal/objects.ChannelRealtimeConfig
   ClaudeCodeSafeguardsSettings:
     model: github.com/ldm2060/axonhub/internal/server/biz.ClaudeCodeSafeguardsSettings
   ClaudeCodeSafeguardsConfig:

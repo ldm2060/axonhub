@@ -208,15 +208,6 @@ type ChannelPerformanceStat struct {
 	RequestCount int      `json:"requestCount"`
 }
 
-type ChannelRealtimeConfigInput struct {
-	Enabled               bool   `json:"enabled"`
-	Protocol              string `json:"protocol"`
-	BaseURL               string `json:"baseURL"`
-	Path                  string `json:"path"`
-	HandshakeTimeoutMs    *int   `json:"handshakeTimeoutMs,omitempty"`
-	ClientEventsPerSecond *int   `json:"clientEventsPerSecond,omitempty"`
-}
-
 type ChannelSuccessRate struct {
 	ChannelID       objects.GUID `json:"channelId"`
 	ChannelName     string       `json:"channelName"`

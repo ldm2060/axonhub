@@ -119,11 +119,9 @@ type ResolverRoot interface {
 	UserProject() UserProjectResolver
 	UserRole() UserRoleResolver
 	UserUsageStats() UserUsageStatsResolver
-	ChannelSettingsInput() ChannelSettingsInputResolver
 	CreateUsageMonitorChannelInput() CreateUsageMonitorChannelInputResolver
 	QuotaMonitorBindingConditionInput() QuotaMonitorBindingConditionInputResolver
 	TestUsageMonitorChannelInput() TestUsageMonitorChannelInputResolver
-	UpdateChannelSettingsInput() UpdateChannelSettingsInputResolver
 	UpdateUsageMonitorChannelInput() UpdateUsageMonitorChannelInputResolver
 }
 
@@ -3777,9 +3775,6 @@ type UserUsageStatsResolver interface {
 	User(ctx context.Context, obj *ent.UserUsageStats) (*ent.User, error)
 }
 
-type ChannelSettingsInputResolver interface {
-	Realtime(ctx context.Context, obj *objects.ChannelSettings, data *ChannelRealtimeConfigInput) error
-}
 type CreateUsageMonitorChannelInputResolver interface {
 	Source(ctx context.Context, obj *usage_monitor.CreateUsageMonitorChannelInput, data usagemonitorchannel.Source) error
 	ChannelID(ctx context.Context, obj *usage_monitor.CreateUsageMonitorChannelInput, data *objects.GUID) error
@@ -3799,9 +3794,6 @@ type TestUsageMonitorChannelInputResolver interface {
 
 	Variables(ctx context.Context, obj *usage_monitor.TestUsageMonitorChannelInput, data []*VariableInput) error
 	DisplayFields(ctx context.Context, obj *usage_monitor.TestUsageMonitorChannelInput, data []*DisplayFieldInput) error
-}
-type UpdateChannelSettingsInputResolver interface {
-	Realtime(ctx context.Context, obj *biz.UpdateChannelSettingsInput, data *ChannelRealtimeConfigInput) error
 }
 type UpdateUsageMonitorChannelInputResolver interface {
 	APIMethod(ctx context.Context, obj *usage_monitor.UpdateUsageMonitorChannelInput, data *usagemonitorchannel.APIMethod) error
@@ -103012,8 +103004,8 @@ func (ec *executionContext) unmarshalInputChannelRateLimitInput(ctx context.Cont
 	return it, nil
 }
 
-func (ec *executionContext) unmarshalInputChannelRealtimeConfigInput(ctx context.Context, obj any) (ChannelRealtimeConfigInput, error) {
-	var it ChannelRealtimeConfigInput
+func (ec *executionContext) unmarshalInputChannelRealtimeConfigInput(ctx context.Context, obj any) (objects.ChannelRealtimeConfig, error) {
+	var it objects.ChannelRealtimeConfig
 	asMap := map[string]any{}
 	for k, v := range obj.(map[string]any) {
 		asMap[k] = v
@@ -103056,14 +103048,14 @@ func (ec *executionContext) unmarshalInputChannelRealtimeConfigInput(ctx context
 			it.Path = data
 		case "handshakeTimeoutMs":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("handshakeTimeoutMs"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.HandshakeTimeoutMs = data
 		case "clientEventsPerSecond":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientEventsPerSecond"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -103220,13 +103212,11 @@ func (ec *executionContext) unmarshalInputChannelSettingsInput(ctx context.Conte
 		switch k {
 		case "realtime":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("realtime"))
-			data, err := ec.unmarshalOChannelRealtimeConfigInput2ᚖgithubᚗcomᚋldm2060ᚋaxonhubᚋinternalᚋserverᚋgqlᚐChannelRealtimeConfigInput(ctx, v)
+			data, err := ec.unmarshalOChannelRealtimeConfigInput2ᚖgithubᚗcomᚋldm2060ᚋaxonhubᚋinternalᚋobjectsᚐChannelRealtimeConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			if err = ec.resolvers.ChannelSettingsInput().Realtime(ctx, &it, data); err != nil {
-				return it, err
-			}
+			it.Realtime = data
 		case "extraModelPrefix":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("extraModelPrefix"))
 			data, err := ec.unmarshalOString2string(ctx, v)
@@ -124283,13 +124273,11 @@ func (ec *executionContext) unmarshalInputUpdateChannelSettingsInput(ctx context
 		switch k {
 		case "realtime":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("realtime"))
-			data, err := ec.unmarshalOChannelRealtimeConfigInput2ᚖgithubᚗcomᚋldm2060ᚋaxonhubᚋinternalᚋserverᚋgqlᚐChannelRealtimeConfigInput(ctx, v)
+			data, err := ec.unmarshalOChannelRealtimeConfigInput2ᚖgithubᚗcomᚋldm2060ᚋaxonhubᚋinternalᚋobjectsᚐChannelRealtimeConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			if err = ec.resolvers.UpdateChannelSettingsInput().Realtime(ctx, &it, data); err != nil {
-				return it, err
-			}
+			it.Realtime = data
 		case "extraModelPrefix":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("extraModelPrefix"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
@@ -174768,7 +174756,7 @@ func (ec *executionContext) marshalOChannelRealtimeConfig2ᚖgithubᚗcomᚋldm2
 	return ec._ChannelRealtimeConfig(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOChannelRealtimeConfigInput2ᚖgithubᚗcomᚋldm2060ᚋaxonhubᚋinternalᚋserverᚋgqlᚐChannelRealtimeConfigInput(ctx context.Context, v any) (*ChannelRealtimeConfigInput, error) {
+func (ec *executionContext) unmarshalOChannelRealtimeConfigInput2ᚖgithubᚗcomᚋldm2060ᚋaxonhubᚋinternalᚋobjectsᚐChannelRealtimeConfig(ctx context.Context, v any) (*objects.ChannelRealtimeConfig, error) {
 	if v == nil {
 		return nil, nil
 	}
