@@ -5,6 +5,8 @@
 //	internal/objects/channel_realtime.go
 //
 // 注意事项: 不缓冲响应体；只在目标错误且尚未输出JSON时设置状态码。
+// 必须由 NewGraphqlHandlers 同时注册 AroundResponses 和 withEndpointHTTPStatus，
+// 只有任一半时静默退化成 200 + 错误体。
 
 // Package gql serves the GraphQL API and its HTTP integration.
 package gql

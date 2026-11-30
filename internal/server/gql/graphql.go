@@ -150,10 +150,15 @@ func NewGraphqlHandlers(deps Dependencies) *GraphqlHandler {
 		// transaction per row to preserve its partial-success behavior.
 		SkipTxFunc: skipGraphqlTransaction,
 	})
+	// The 422 for a realtime endpoint rejection has to be decided from the
+	// GraphQL response, so it needs both halves below: this interceptor, and the
+	// writer withEndpointHTTPStatus puts into the request context. Registering
+	// only one of them silently degrades to 200 with an error body.
+	gqlSrv.AroundResponses(endpointProtocolErrorStatus)
 	gqlSrv.SetErrorPresenter(presentGraphqlError)
 
 	return &GraphqlHandler{
-		Graphql:       gqlSrv,
+		Graphql:       withEndpointHTTPStatus(gqlSrv),
 		PluginGraphql: newPluginGraphqlHandler(schema, deps.Ent, deps.PluginManager),
 		PluginFetch:   newPluginFetchHandler(deps.PluginManager),
 		executable:    schema,
