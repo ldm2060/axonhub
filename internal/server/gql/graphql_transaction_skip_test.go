@@ -3,6 +3,7 @@ package gql
 import (
 	"testing"
 
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/stretchr/testify/require"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
@@ -103,7 +104,7 @@ func TestSkipGraphqlTransaction(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := skipGraphqlTransaction(tc.op); got != tc.wantSkip {
+			if got := skipGraphqlTransaction(&graphql.OperationContext{Operation: tc.op}); got != tc.wantSkip {
 				t.Fatalf("skipGraphqlTransaction(%s) = %v, want %v", tc.op.Name, got, tc.wantSkip)
 			}
 		})
@@ -124,6 +125,7 @@ func TestCatalogImportFragmentTransactions(t *testing.T) {
 	} {
 		doc, err := parser.ParseQuery(&ast.Source{Input: "mutation Test($enabled:Boolean!) { " + test.fields + " } fragment Import on Mutation { applyCatalogImport }"})
 		require.NoError(t, err)
-		require.Equal(t, test.skip, skipGraphqlTransaction(doc.Operations[0]), test.fields)
+		oc := &graphql.OperationContext{Doc: doc, Operation: doc.Operations[0], Variables: map[string]any{"enabled": test.enabled}}
+		require.Equal(t, test.skip, skipGraphqlTransaction(oc), test.fields)
 	}
 }

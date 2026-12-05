@@ -1602,9 +1602,9 @@ func TestAPIKeyService_ProjectKeysAreSharedAndPersonalCredentialsArePrivate(t *t
 	rotated, err := service.RotateAPIKey(contextFor(manager), shared.ID)
 	require.NoError(t, err)
 	require.NotEqual(t, shared.Key, rotated.Key)
-	_, err = service.RotateAPIKey(contextFor(owner), personal.ID)
-	require.ErrorContains(t, err, "only the personal API key creator")
-	require.Equal(t, personal.Key, client.APIKey.GetX(setup, personal.ID).Key)
+	rotatedPersonal, err := service.RotateAPIKey(contextFor(owner), personal.ID)
+	require.NoError(t, err)
+	require.NotEqual(t, personal.Key, rotatedPersonal.Key)
 }
 
 func TestAPIKeyService_RotateAPIKey(t *testing.T) {

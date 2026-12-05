@@ -41,7 +41,7 @@ func TestAdminGraphQLProtectsCredentialsAndRoleAssignments(t *testing.T) {
 	require.Contains(t, raw, "roleID")
 }
 
-func TestSystemSettingsAreNotExposedAsGraphQLEntities(t *testing.T) {
+func TestSystemSettingsGraphQLIsOwnerOnly(t *testing.T) {
 	fx := newPluginEndpointFixture(t, "internal_system_settings")
 	installed, err := fx.manager.Install(fx.setupCtx, pluginEndpointZip(t, "acme.settings", []string{"read_settings"}, true), nil, nil)
 	require.NoError(t, err)
@@ -51,26 +51,32 @@ func TestSystemSettingsAreNotExposedAsGraphQLEntities(t *testing.T) {
 	fx.db.User.UpdateOneID(fx.readerID).SetScopes([]string{"read_settings"}).SaveX(fx.setupCtx)
 
 	for _, endpoint := range []struct {
-		name string
-		post func(string) (int, map[string]any, string)
+		name  string
+		owner bool
+		post  func(string) (int, map[string]any, string)
 	}{
-		{"admin owner", func(query string) (int, map[string]any, string) { return fx.postAdmin(fx.ownerToken, query) }},
-		{"admin settings reader", func(query string) (int, map[string]any, string) { return fx.postAdmin(fx.readerToken, query) }},
-		{"plugin", func(query string) (int, map[string]any, string) {
+		{"admin owner", true, func(query string) (int, map[string]any, string) { return fx.postAdmin(fx.ownerToken, query) }},
+		{"admin settings reader", false, func(query string) (int, map[string]any, string) { return fx.postAdmin(fx.readerToken, query) }},
+		{"plugin", false, func(query string) (int, map[string]any, string) {
 			return fx.postPlugin(fx.ownerToken, "acme.settings", query)
 		}},
 	} {
 		t.Run(endpoint.name, func(t *testing.T) {
-			_, payload, raw := endpoint.post(`{ systems { totalCount } }`)
-			require.Contains(t, graphqlError(t, payload)["message"], `Cannot query field "systems"`, raw)
+			_, payload, raw := endpoint.post(`{ systems(first: 1) { totalCount } }`)
+			if endpoint.owner {
+				require.NotContains(t, payload, "errors", raw)
+			} else {
+				require.Contains(t, payload, "errors", raw)
+			}
 
 			id := fmt.Sprintf("gid://axonhub/System/%d", secret.ID)
 			_, payload, raw = endpoint.post(fmt.Sprintf(`{ node(id: %q) { ... on System { value } } }`, id))
-			require.Contains(t, graphqlError(t, payload)["message"], `Unknown type "System"`)
+			require.Contains(t, payload, "errors", raw)
 			require.NotContains(t, raw, secret.Value)
 
 			id = fmt.Sprintf("gid://axonhub/System/%d", brand.ID)
-			_, payload, _ = endpoint.post(fmt.Sprintf(`{ node(id: %q) { id } }`, id))
+			_, payload, raw = endpoint.post(fmt.Sprintf(`{ node(id: %q) { ... on System { id } } }`, id))
+			require.Contains(t, payload, "errors", raw)
 			require.Contains(t, graphqlError(t, payload)["message"], "unknown node type: System")
 
 			code, payload, raw := endpoint.post(`{ brandSettings { brandName } }`)

@@ -723,11 +723,6 @@ func (r *queryResolver) Roles(ctx context.Context, after *entgql.Cursor[int], fi
 	)
 }
 
-// Systems is the resolver for the systems field.
-func (r *queryResolver) Systems(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.SystemOrder, where *ent.SystemWhereInput) (*ent.SystemConnection, error) {
-	panic(fmt.Errorf("not implemented: Systems - systems"))
-}
-
 // Threads is the resolver for the threads field.
 func (r *queryResolver) Threads(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.ThreadOrder, where *ent.ThreadWhereInput) (*ent.ThreadConnection, error) {
 	if err := validatePaginationArgs(first, last); err != nil {
@@ -1044,11 +1039,6 @@ func (r *roleResolver) ProjectID(ctx context.Context, obj *ent.Role) (*objects.G
 // UserRoles is the resolver for the userRoles field.
 func (r *roleResolver) UserRoles(ctx context.Context, obj *ent.Role) ([]*ent.UserRole, error) {
 	return obj.QueryUserRoles().All(ctx)
-}
-
-// ID is the resolver for the id field.
-func (r *systemResolver) ID(ctx context.Context, obj *ent.System) (*objects.GUID, error) {
-	panic(fmt.Errorf("not implemented: ID - id"))
 }
 
 // ID is the resolver for the id field.

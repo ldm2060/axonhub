@@ -1,16 +1,21 @@
 package biz
 
 import (
+	"context"
+	"net/http"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/ldm2060/axonhub/internal/authz"
 	"github.com/ldm2060/axonhub/internal/ent"
 	"github.com/ldm2060/axonhub/internal/ent/channel"
+	"github.com/ldm2060/axonhub/internal/ent/enttest"
 	"github.com/ldm2060/axonhub/internal/objects"
 	"github.com/ldm2060/axonhub/llm"
 	"github.com/ldm2060/axonhub/llm/httpclient"
+	"github.com/ldm2060/axonhub/llm/transformer/antigravity"
 )
 
 func TestClaudeCodeAccessOnlyInference(t *testing.T) {
@@ -665,4 +670,73 @@ func TestChannel_GetModelEntries_AutoTrimedPrefixSeparator(t *testing.T) {
 			}
 		})
 	}
+}
+
+type failingRoundTripper struct {
+	t *testing.T
+}
+
+func (f failingRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	f.t.Fatalf("unexpected HTTP request during valid OAuth reload: %s %s", req.Method, req.URL.String())
+	return nil, nil
+}
+
+func TestChannelService_AntigravityReusesPersistedOAuthWithoutReloadLoop(t *testing.T) {
+	ctx := authz.WithTestBypass(context.Background())
+	client := enttest.Open(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	defer client.Close()
+
+	svc := newTestChannelService(client)
+	defer svc.Stop()
+	svc.httpClient = httpclient.NewHttpClientWithClient(&http.Client{Transport: failingRoundTripper{t: t}})
+
+	expiresAt := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
+	created, err := client.Channel.Create().
+		SetName("antigravity-oauth").
+		SetType(channel.TypeAntigravity).
+		SetStatus(channel.StatusEnabled).
+		SetBaseURL("https://upstream.example").
+		SetCredentials(objects.ChannelCredentials{
+			APIKey: "refresh-token|project-1",
+			OAuth: &objects.OAuthCredentials{
+				AccessToken:  "persisted-access-token",
+				RefreshToken: "refresh-token",
+				ExpiresAt:    expiresAt,
+			},
+		}).
+		SetSupportedModels([]string{"gemini-2.5-flash"}).
+		SetDefaultTestModel("gemini-2.5-flash").
+		Save(ctx)
+	require.NoError(t, err)
+
+	channels, lastUpdate, reloaded, err := svc.reloadEnabledChannels(ctx, nil, time.Time{})
+	require.NoError(t, err)
+	require.True(t, reloaded)
+	require.Len(t, channels, 1)
+
+	ch := channels[0]
+	defer svc.cleanupSwappedChannels([]*Channel{ch})
+
+	req, err := ch.Outbound.TransformRequest(ctx, &llm.Request{
+		Model:    "gemini-2.5-flash",
+		Messages: []llm.Message{{Role: "user", Content: llm.MessageContent{Content: new("hello")}}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, "persisted-access-token", req.Auth.APIKey)
+
+	ch.startTokenProvider()
+	agTransformer, ok := ch.Outbound.(*antigravity.Transformer)
+	require.True(t, ok)
+	creds, err := agTransformer.GetTokenProvider().EnsureFresh(ctx, 5*time.Minute)
+	require.NoError(t, err)
+	require.Equal(t, "persisted-access-token", creds.AccessToken)
+
+	_, nextUpdate, nextReloaded, err := svc.reloadEnabledChannels(ctx, channels, lastUpdate)
+	require.NoError(t, err)
+	require.False(t, nextReloaded)
+	require.True(t, nextUpdate.Equal(lastUpdate))
+
+	stored, err := client.Channel.Get(ctx, created.ID)
+	require.NoError(t, err)
+	require.True(t, stored.UpdatedAt.Equal(created.UpdatedAt))
 }

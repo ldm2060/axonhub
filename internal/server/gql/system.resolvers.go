@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/contrib/entgql"
+
 	"github.com/ldm2060/axonhub/internal/authz"
 	"github.com/ldm2060/axonhub/internal/build"
 	"github.com/ldm2060/axonhub/internal/contexts"
@@ -23,6 +25,35 @@ import (
 	"github.com/ldm2060/axonhub/internal/server/gc"
 	"github.com/samber/lo"
 )
+
+// Systems is the resolver for the systems field. The entity remains in the
+// generated GraphQL schema for compatibility, but raw system settings are
+// owner-only even when a caller has read_settings.
+func (r *queryResolver) Systems(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.SystemOrder, where *ent.SystemWhereInput) (*ent.SystemConnection, error) {
+	if !scopes.IsDirectOwner(ctx) {
+		return nil, ErrNotOwner
+	}
+	if err := validatePaginationArgs(first, last); err != nil {
+		return nil, err
+	}
+	if orderBy != nil && orderBy.Field.String() == "CREATED_AT" {
+		orderBy.Field = ent.DefaultSystemOrder.Field
+	}
+
+	return r.client.System.Query().Paginate(ctx, after, first, before, last,
+		ent.WithSystemOrder(orderBy),
+		ent.WithSystemFilter(where.Filter),
+	)
+}
+
+// ID is the resolver for the id field.
+func (r *systemResolver) ID(ctx context.Context, obj *ent.System) (*objects.GUID, error) {
+	if !scopes.IsDirectOwner(ctx) {
+		return nil, ErrNotOwner
+	}
+
+	return &objects.GUID{Type: ent.TypeSystem, ID: obj.ID}, nil
+}
 
 // Connected is the resolver for the connected field.
 func (r *emailSettingsResolver) Connected(ctx context.Context, obj *biz.EmailSettings) (bool, error) {

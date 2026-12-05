@@ -1,8 +1,67 @@
-# Fork-only feature inventory — merge of `remote/unstable` @ `043fa620b` (37 upstream commits, 2026-11-28)
+# Fork-only feature inventory — merge of `remote/unstable` @ `ee7206323` (18 upstream commits, 2026-12-05)
 
 Generated per merge-upstream skill **Hazard 0**. Every anchor below must still resolve in the
 merged tree after conflict resolution. Verify with `git grep -l <anchor>` — an anchor with zero
 hits is a silently dropped fork feature.
+
+## This merge (2026-12-05): upstream highlights
+
+Responses web-search output indexes (#3149), initialization redirect (#3148), request error
+message truncation (#3147), Antigravity OAuth credential reuse (#3146), SSRF media/download and
+Redis cache scoping (#3139), request-live 0.4.0 (#3133), failed-request channel cache clearing
+(#3134), Jina Voyage rerank compatibility (#3131), Codex goal normalization (#3119), service
+account scope listing (#3130), Ollama response/token mapping (#3126/#3112), OpenCode Go Decisions
+endpoints (#3124), realtime endpoint/configuration improvements (#3114), model developer data
+sync (#3115), and Go/frontend dependency updates.
+
+## This merge (2026-12-05): decisions log
+
+- **Hazard 2:** upstream added no Ent schema or migration changes. No data migration was added,
+  renamed, or registered; `internal/build/VERSION` stays `v0.2.46` (latest `v0.2.x` tag + 0 until
+  the post-merge release bump).
+- **Dependencies/module path:** took upstream's Go/frontend dependency baseline, restored the
+  fork module paths, local `llm` replacement, `ldm2060` afero module names/replacements,
+  `oliveagle/jsonpath`, direct `x/sys`, frontend build/quality scripts, `@types/hast`, and the
+  fork's newer `@lobehub/icons` line. Regenerated `frontend/pnpm-lock.yaml`; all exact
+  `github.com/looplj/axonhub` leaks in Go/mod/workflow files were rewritten to `ldm2060`.
+- **Realtime frontend hybrid:** kept upstream's stricter `parseRealtimeBaseURL` validation,
+  provider version-prefix handling, IDN normalization, model-fetch host derivation, and shared
+  badge color. Kept the fork's empty Qwen host input + translated placeholder, custom host
+  carryover when switching to OpenAI, `!isKimiCodeType` base-url guard, and ZCode OAuth field.
+- **Channel cache invalidation:** kept the fork's optimistic status update and quota-monitor
+  binding invalidations, and added upstream's `allChannelSummarys` invalidation for status,
+  delete, and bulk-delete mutations.
+- **Backend test/import conflicts:** kept both fork auto-trim model tests and upstream Antigravity
+  OAuth reload coverage; merged ZCode/Kimi/realtime imports with upstream's new imports using the
+  fork module path.
+
+## Post-resolution verification (2026-12-05)
+
+- Fork anchors rechecked after conflict resolution: `OwnerRule` 32, `CanRouteThroughChannel` 15,
+  `RouteGuard` 38, `enableSameChannelRetry` 10, `shared_with` 37, `myUsageStatsByUser` 7,
+  `myDailyUsageStatsByUser` 5, `manage_own_channels` 14, `IsAdmin` 23, `CanGrantAdmin` 3,
+  `clientRestriction` 24, `concurrencyLimit` 11, `coding-plan` 17; fork-only quota, pooling,
+  API-key profile, ZCode/Kimi, usage-monitor, and i18n files/keys all remain present.
+- Full root and `llm` Go test suites pass; root and `llm` builds pass. Root and `llm`
+  `golangci-lint run --timeout 10m --max-same-issues 50 ./...` pass. Frontend lint,
+  `format:check`, `typecheck`, unit tests, build, and bundle budget checks pass.
+- Final binary booted on the existing profiling DB with no unexpected migrations. Browser
+  verification passed for dashboard, channel list/edit dialog, API-key service-account scope
+  picker, grouped models table, usage-monitor page, and plugins page with no console errors.
+- Restored upstream's fragment-aware GraphQL transaction wrapper and plugin task GraphQL
+  executor wiring, which the auto-merge had silently dropped. Added standalone plugin grant
+  handling to the fork's channel/model visibility and manage-own rules so plugin tasks keep
+  their explicit grant ceiling without inheriting the invoking user's identity.
+- Replaced the generated `Systems`/`System.ID` panic stubs with owner-only resolvers. Raw JWT
+  secret rows remain filtered by the existing `SystemJWTSecretKey` privacy constraint, and
+  `System` is intentionally excluded from the generic `node`/`nodes` resolver map.
+- Fixed two real user-service regressions found by the full suite: system flows no longer run
+  user scope-grant checks before discovering there is no user, and revoking ownership no longer
+  requires the caller to be able to grant ownership.
+- Adapted stale tests to preserved fork contracts: personal API keys may be rotated by the
+  creator, system owner, or `write_api_keys` holder; published models remain readable by a
+  write-only editor; manual catalog subsets keep both selected channel associations. The
+  Windows-only lumberjack temp-file cleanup test is skipped on Windows.
 
 ## This merge (2026-11-28): upstream highlights
 

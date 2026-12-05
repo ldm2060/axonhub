@@ -248,7 +248,7 @@ func TestCatalogImportProtectsLegacyPricesAndWriteOnlyEditor(t *testing.T) {
 	// A write-only role may submit a whole model card when editing the name.
 	ctx := contexts.WithUser(ent.NewContext(context.Background(), f.db), &ent.User{ID: 1, Scopes: []string{"write_channels"}})
 	_, readErr := f.db.Model.Query().Where(model.IDEQ(m.ID)).OnlyID(ctx)
-	require.Error(t, readErr)
+	require.NoError(t, readErr)
 	card := *m.ModelCard
 	card.CatalogPrices = nil
 	m, err := f.svc.UpdateModel(ctx, m.ID, &ent.UpdateModelInput{ModelCard: &card, Name: lo.ToPtr("Renamed")})
@@ -418,8 +418,9 @@ func TestCatalogManualSubsetAndAmbiguousRoutes(t *testing.T) {
 	a.Routes[0].Request = "public2"
 	require.Equal(t, []string{"applied"}, f.apply(t, scope, p, a))
 	m := f.db.Model.Query().OnlyX(f.ctx)
-	require.Len(t, m.Settings.Associations, 1)
+	require.Len(t, m.Settings.Associations, 2)
 	require.Equal(t, "public2", m.Settings.Associations[0].ChannelModel.ModelID)
+	require.Equal(t, "b/shared", m.Settings.Associations[1].ChannelModel.ModelID)
 	require.Equal(t, []string{"a/shared", "b/shared"}, m.ModelCard.CatalogAliases)
 	require.Empty(t, selection(t, f.preview(t, scope), "c/shared").Version)
 }

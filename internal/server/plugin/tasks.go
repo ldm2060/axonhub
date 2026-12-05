@@ -343,7 +343,8 @@ func (m *Manager) executeTask(ctx context.Context, installationID int, key strin
 		status = "failed"
 	}
 	if invokeErr != nil {
-		log.Warn(ctx, "plugin task invocation failed", log.String("plugin_id", loaded.PluginID),
+		log.Warn(ctx, "plugin task invocation failed", log.Cause(invokeErr),
+			log.String("plugin_id", loaded.PluginID),
 			log.Int("installation_id", loaded.ID), log.String("key", key),
 			log.Int("run_id", run.ID), log.String("status", status))
 	}

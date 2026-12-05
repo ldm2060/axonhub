@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -243,6 +244,10 @@ func TestRealtimeHandshakeErrorsDistinguishTimeoutAndRejection(t *testing.T) {
 }
 
 func TestRealtimeSetupTimingLogContainsStagesAndUsesSlowThreshold(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("lumberjack keeps the log file open on Windows, preventing TempDir cleanup")
+	}
+
 	path := filepath.Join(t.TempDir(), "realtime.log")
 	log.SetGlobalConfig(log.Config{
 		Level:    log.DebugLevel,

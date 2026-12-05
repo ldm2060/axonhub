@@ -66,17 +66,6 @@ func NewUserService(params UserServiceParams) *UserService {
 
 // CreateUser creates a new user with hashed password.
 func (s *UserService) CreateUser(ctx context.Context, input ent.CreateUserInput) (*ent.User, error) {
-	if len(input.Scopes) > 0 {
-		if err := s.permissionValidator.CanGrantScopes(ctx, input.Scopes, nil); err != nil {
-			return nil, fmt.Errorf("permission denied: %w", err)
-		}
-	}
-	for _, roleID := range input.RoleIDs {
-		if err := s.permissionValidator.CanEditRole(ctx, roleID, nil); err != nil {
-			return nil, fmt.Errorf("permission denied: %w", err)
-		}
-	}
-
 	client := s.entFromContext(ctx)
 
 	// Creating a user must not become a way to mint privileges the caller lacks.
@@ -253,7 +242,7 @@ func (s *UserService) UpdateUser(ctx context.Context, id int, input ent.UpdateUs
 
 	// is_owner is not a scope, so CanGrantScopes never covers it. Without this guard a
 	// holder of write_users could grant ownership to themselves and bypass every policy.
-	if input.IsOwner != nil {
+	if input.IsOwner != nil && *input.IsOwner {
 		if err := s.permissionValidator.CanGrantOwnership(ctx); err != nil {
 			return nil, fmt.Errorf("permission denied: %w", err)
 		}

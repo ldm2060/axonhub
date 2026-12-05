@@ -7,12 +7,39 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ldm2060/axonhub/internal/authz"
+	"github.com/ldm2060/axonhub/internal/authz/identity"
 	"github.com/ldm2060/axonhub/internal/contexts"
 	"github.com/ldm2060/axonhub/internal/ent"
+	"github.com/ldm2060/axonhub/internal/ent/channel"
 	"github.com/ldm2060/axonhub/internal/ent/enttest"
 	"github.com/ldm2060/axonhub/internal/ent/request"
+	"github.com/ldm2060/axonhub/internal/objects"
 	"github.com/ldm2060/axonhub/internal/scopes"
 )
+
+func TestStandalonePluginChannelGrants(t *testing.T) {
+	db := enttest.NewEntClient(t, "sqlite3", "file:standalone_plugin_channels?mode=memory&_fk=0")
+	t.Cleanup(func() { db.Close() })
+	setup := authz.WithTestBypass(context.Background())
+	ch := db.Channel.Create().SetName("seeded").SetType(channel.TypeOpenai).SetBaseURL("https://api.openai.com/v1").
+		SetCredentials(objects.ChannelCredentials{APIKey: "secret"}).SetSupportedModels([]string{"model"}).SetDefaultTestModel("model").SaveX(setup)
+	db.Model.Create().SetModelID("model").SetName("Model").SetDeveloper("openai").SetIcon("").SetGroup("").
+		SetSettings(&objects.ModelSettings{}).SetModelCard(&objects.ModelCard{}).SaveX(setup)
+
+	readCtx := identity.ForPluginInstallation(context.Background(), 1, []string{"read_channels"})
+	require.Len(t, db.Channel.Query().AllX(readCtx), 1)
+	require.Len(t, db.Model.Query().AllX(readCtx), 1)
+
+	deniedCtx := identity.ForPluginInstallation(context.Background(), 1, nil)
+	_, err := db.Channel.Query().All(deniedCtx)
+	require.Error(t, err)
+	_, err = db.Model.Query().All(deniedCtx)
+	require.Error(t, err)
+
+	writeCtx := identity.ForPluginInstallation(context.Background(), 1, []string{"write_channels"})
+	_, err = db.Channel.UpdateOneID(ch.ID).SetName("updated").Save(writeCtx)
+	require.NoError(t, err)
+}
 
 func TestPluginEntProjectAndResourceIsolation(t *testing.T) {
 	db := enttest.NewEntClient(t, "sqlite3", "file:plugin_scope_isolation?mode=memory&_fk=0")

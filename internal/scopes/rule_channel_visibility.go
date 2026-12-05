@@ -23,6 +23,15 @@ func ChannelVisibilityQueryRule(readScope ScopeSlug) privacy.QueryRule {
 
 func channelVisibilityFilter(readScope ScopeSlug) func(ctx context.Context, f privacy.Filter) error {
 	return func(ctx context.Context, f privacy.Filter) error {
+		// Standalone plugin installations have no user identity by design. Their
+		// explicit installation grants are the only authority they carry.
+		if identity.IsPluginInstallation(ctx) {
+			if identity.PluginInstallationGranted(ctx, string(readScope)) {
+				return privacy.Allow
+			}
+			return privacy.Denyf("plugin installation lacks the %s grant", readScope)
+		}
+
 		user, err := getUserFromContext(ctx)
 		if err != nil {
 			return err
@@ -62,6 +71,13 @@ type OwnerMutation interface {
 // create/update/delete resources where they are the owner.
 func ChannelManageOwnMutationRule(manageScope ScopeSlug) privacy.MutationRule {
 	return privacy.MutationRuleFunc(func(ctx context.Context, m ent.Mutation) error {
+		if identity.IsPluginInstallation(ctx) {
+			if identity.PluginInstallationGranted(ctx, string(manageScope)) {
+				return privacy.Allow
+			}
+			return privacy.Denyf("plugin installation lacks the %s grant", manageScope)
+		}
+
 		user, err := getUserFromContext(ctx)
 		if err != nil {
 			return err

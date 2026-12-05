@@ -1430,6 +1430,20 @@ export const channelSummarySchema = z.object({
   sharedWith: z.array(z.number()).optional().default([]).nullable(),
   ownerID: z.string().optional().nullable(),
   baseURL: z.string(),
+  settings: z
+    .object({
+      quotaRoutingMode: channelSettingsSchema.shape.quotaRoutingMode,
+      realtime: z
+        .object({
+          enabled: z.boolean(),
+          protocol: z.string(),
+          baseURL: z.string(),
+        })
+        .optional()
+        .nullable(),
+    })
+    .optional()
+    .nullable(),
   orderingWeight: z.number(),
   tags: z.array(z.string()).optional().default([]).nullable(),
   endpoints: z.array(channelEndpointSchema).optional().default([]).nullable(),
