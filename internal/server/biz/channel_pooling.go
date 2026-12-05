@@ -14,6 +14,7 @@ import (
 	"github.com/ldm2060/axonhub/internal/ent"
 	"github.com/ldm2060/axonhub/internal/ent/apikey"
 	"github.com/ldm2060/axonhub/internal/ent/request"
+	"github.com/ldm2060/axonhub/internal/ent/schema/schematype"
 	"github.com/ldm2060/axonhub/internal/ent/usagelog"
 	"github.com/ldm2060/axonhub/internal/log"
 	"github.com/ldm2060/axonhub/internal/objects"
@@ -475,10 +476,13 @@ func poolMemberStatus(used, quota float64) string {
 // usage logs across projects (see aggregateChannelCostSince).
 //
 // Attribution follows the dashboard's rule: API traffic carries no request
-// user (request.user_id is only stamped for playground requests), so the
-// request's API key owner is the user dimension; playground requests keep
-// their direct user. Filtering by request.user_id alone reports every API
-// member as unused.
+// user (request.user_id is only stamped for playground requests), so the API
+// key owner is the user dimension; playground requests keep their direct user.
+// The key lookup reads the usage log's own api_key_id instead of joining the
+// request, because request cleanup deletes request rows after a few days while
+// usage logs (and their api key) live on: joining requests made every member's
+// used figure shrink to the cleanup window, far below the channel total the
+// same usage logs report.
 func (svc *ChannelPoolingService) memberUsage(ctx context.Context, channelID, userID int, periodStart time.Time) (float64, error) {
 	key := poolUsageKey{channelID: channelID, userID: userID, periodStartUnix: periodStart.Unix()}
 	now := time.Now()
@@ -492,16 +496,29 @@ func (svc *ChannelPoolingService) memberUsage(ctx context.Context, channelID, us
 
 	var cost float64
 	if _, err := authz.RunWithSystemBypass(ctx, "channel-pool-usage", func(bypassCtx context.Context) (struct{}, error) {
-		q := svc.entFromContext(bypassCtx).UsageLog.Query().Where(
+		client := svc.entFromContext(bypassCtx)
+
+		// Soft-deleted keys still identify their owner: deleting a key must not
+		// erase what it already spent from the member's share.
+		keyIDs, err := client.APIKey.Query().
+			Where(apikey.UserIDEQ(userID)).
+			IDs(schematype.SkipSoftDelete(bypassCtx))
+		if err != nil {
+			return struct{}{}, err
+		}
+
+		attribution := usagelog.HasRequestWith(request.UserIDEQ(userID))
+		if len(keyIDs) > 0 {
+			attribution = usagelog.Or(usagelog.APIKeyIDIn(keyIDs...), attribution)
+		}
+
+		q := client.UsageLog.Query().Where(
 			usagelog.ChannelIDEQ(channelID),
 			// SQLite stores timestamps as text, so a non-UTC period start (the
 			// monitor persists the provider's own offset) would compare by
 			// wall-clock string and silently exclude every row.
 			usagelog.CreatedAtGTE(periodStart.UTC()),
-			usagelog.HasRequestWith(request.Or(
-				request.UserIDEQ(userID),
-				request.HasAPIKeyWith(apikey.UserIDEQ(userID)),
-			)),
+			attribution,
 		)
 		agg, err := aggregateUsageMetadata(bypassCtx, q)
 		if err != nil {

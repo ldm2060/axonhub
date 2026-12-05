@@ -303,3 +303,69 @@ func TestMemberUsageAttributesAPIKeyOwner(t *testing.T) {
 	require.NoError(t, err)
 	require.InDelta(t, 5.0, used, 1e-9)
 }
+
+// TestMemberUsageSurvivesRequestCleanup guards the attribution source: request
+// cleanup purges request rows long before usage logs, so a member's usage must
+// come from the usage log's own api_key_id instead of a join through the
+// request. Joining requests silently dropped every log whose request was
+// cleaned, which made the pool total far below the channel total the same
+// usage logs report.
+func TestMemberUsageSurvivesRequestCleanup(t *testing.T) {
+	// No `_fk=1`: the migrated schema in production carries no enforced FK on
+	// usage_logs.request_id, so orphaned usage logs are the normal state.
+	client := enttest.NewEntClient(t, "sqlite3", "file:pool-usage-orphans?mode=memory")
+	t.Cleanup(func() { require.NoError(t, client.Close()) })
+
+	ctx := ent.NewContext(authz.WithTestBypass(context.Background()), client)
+
+	projectRow := client.Project.Create().SetName("pool-orphan-project").SaveX(ctx)
+	member := client.User.Create().
+		SetEmail("pool-orphan-member@example.com").
+		SetPassword("test-password").
+		SetStatus(user.StatusActivated).
+		SaveX(ctx)
+	memberKey := client.APIKey.Create().
+		SetName("pool-orphan-key").
+		SetKey("ah-pool-orphan").
+		SetUserID(member.ID).
+		SetProjectID(projectRow.ID).
+		SetType(apikey.TypeUser).
+		SetStatus(apikey.StatusEnabled).
+		SaveX(ctx)
+	channelRow := client.Channel.Create().
+		SetType(channel.TypeOpenai).
+		SetName("pool-orphan-channel").
+		SetCredentials(objects.ChannelCredentials{APIKey: "provider-key"}).
+		SetSupportedModels([]string{"gpt-test"}).
+		SetDefaultTestModel("gpt-test").
+		SetStatus(channel.StatusEnabled).
+		SaveX(ctx)
+
+	req := client.Request.Create().
+		SetProjectID(projectRow.ID).
+		SetModelID("gpt-test").
+		SetRequestBody(objects.JSONRawMessage(`{}`)).
+		SetSource(request.SourceAPI).
+		SetStatus(request.StatusCompleted).
+		SetAPIKeyID(memberKey.ID).
+		SaveX(ctx)
+	client.UsageLog.Create().
+		SetRequestID(req.ID).
+		SetProjectID(projectRow.ID).
+		SetChannelID(channelRow.ID).
+		SetModelID("gpt-test").
+		SetAPIKeyID(memberKey.ID).
+		SetTotalCost(3.5).
+		SaveX(ctx)
+
+	// GC's request cleanup and a key deletion, in either order: the usage log
+	// keeps the spent amount and the key's owner.
+	client.Request.Delete().Where(request.ID(req.ID)).ExecX(ctx)
+	require.Zero(t, client.Request.Query().CountX(ctx))
+	require.NoError(t, client.APIKey.DeleteOneID(memberKey.ID).Exec(ctx))
+
+	svc := NewChannelPoolingService(ChannelPoolingServiceParams{Ent: client})
+	used, err := svc.memberUsage(ctx, channelRow.ID, member.ID, time.Now().Add(-time.Hour))
+	require.NoError(t, err)
+	require.InDelta(t, 3.5, used, 1e-9)
+}
