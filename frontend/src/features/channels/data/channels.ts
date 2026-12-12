@@ -1531,6 +1531,7 @@ const CHANNEL_QUERY_FULL_NODE_SELECTION = `
               rpm
               tpm
               maxConcurrent
+              maxConcurrentPerUser
               queueSize
               queueTimeoutMs
             }

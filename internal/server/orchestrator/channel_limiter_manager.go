@@ -18,6 +18,14 @@ type ChannelLimiterManager struct {
 	mu             sync.RWMutex
 	entries        map[int]*limiterEntry // key = channel.ID
 	requestTracker *ChannelRequestTracker
+
+	userMu       sync.Mutex
+	userInFlight map[channelUserKey]int
+}
+
+type channelUserKey struct {
+	channelID int
+	userKey   string
 }
 
 type limiterEntry struct {
@@ -31,6 +39,7 @@ func NewChannelLimiterManager() *ChannelLimiterManager {
 	return &ChannelLimiterManager{
 		entries:        make(map[int]*limiterEntry),
 		requestTracker: NewChannelRequestTracker(),
+		userInFlight:   make(map[channelUserKey]int),
 	}
 }
 
@@ -176,4 +185,49 @@ func (m *ChannelLimiterManager) Stats(channelID int) (inFlight, waiting int, ok 
 	inFlight, waiting = e.limiter.Stats()
 
 	return inFlight, waiting, true
+}
+
+// TryAcquireUser reserves one per-user slot for a channel. A non-positive limit
+// disables the cap and does not track the request. Counts are intentionally not
+// tied to a limiter instance: changing the configured limit must not forget
+// requests that are already in flight.
+func (m *ChannelLimiterManager) TryAcquireUser(channelID int, userKey string, limit int64) bool {
+	if limit <= 0 {
+		return true
+	}
+
+	m.userMu.Lock()
+	defer m.userMu.Unlock()
+
+	key := channelUserKey{channelID: channelID, userKey: userKey}
+	if int64(m.userInFlight[key]) >= limit {
+		return false
+	}
+
+	m.userInFlight[key]++
+
+	return true
+}
+
+// ReleaseUser returns one per-user slot. Releasing an unknown or already
+// balanced key is a no-op, which keeps error and stream cleanup paths safe.
+func (m *ChannelLimiterManager) ReleaseUser(channelID int, userKey string) {
+	m.userMu.Lock()
+	defer m.userMu.Unlock()
+
+	key := channelUserKey{channelID: channelID, userKey: userKey}
+	if m.userInFlight[key] <= 1 {
+		delete(m.userInFlight, key)
+		return
+	}
+
+	m.userInFlight[key]--
+}
+
+// UserInFlight returns the current per-user in-flight count for a channel.
+func (m *ChannelLimiterManager) UserInFlight(channelID int, userKey string) int {
+	m.userMu.Lock()
+	defer m.userMu.Unlock()
+
+	return m.userInFlight[channelUserKey{channelID: channelID, userKey: userKey}]
 }

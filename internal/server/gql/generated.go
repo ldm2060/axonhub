@@ -730,11 +730,12 @@ type ComplexityRoot struct {
 	}
 
 	ChannelRateLimit struct {
-		MaxConcurrent  func(childComplexity int) int
-		QueueSize      func(childComplexity int) int
-		QueueTimeoutMs func(childComplexity int) int
-		RPM            func(childComplexity int) int
-		TPM            func(childComplexity int) int
+		MaxConcurrent        func(childComplexity int) int
+		MaxConcurrentPerUser func(childComplexity int) int
+		QueueSize            func(childComplexity int) int
+		QueueTimeoutMs       func(childComplexity int) int
+		RPM                  func(childComplexity int) int
+		TPM                  func(childComplexity int) int
 	}
 
 	ChannelRealtimeConfig struct {
@@ -6181,6 +6182,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.ChannelRateLimit.MaxConcurrent(childComplexity), true
+	case "ChannelRateLimit.maxConcurrentPerUser":
+		if e.complexity.ChannelRateLimit.MaxConcurrentPerUser == nil {
+			break
+		}
+
+		return e.complexity.ChannelRateLimit.MaxConcurrentPerUser(childComplexity), true
 	case "ChannelRateLimit.queueSize":
 		if e.complexity.ChannelRateLimit.QueueSize == nil {
 			break
@@ -35732,6 +35739,35 @@ func (ec *executionContext) fieldContext_ChannelRateLimit_maxConcurrent(_ contex
 	return fc, nil
 }
 
+func (ec *executionContext) _ChannelRateLimit_maxConcurrentPerUser(ctx context.Context, field graphql.CollectedField, obj *objects.ChannelRateLimit) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelRateLimit_maxConcurrentPerUser,
+		func(ctx context.Context) (any, error) {
+			return obj.MaxConcurrentPerUser, nil
+		},
+		nil,
+		ec.marshalOInt2ᚖint64,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelRateLimit_maxConcurrentPerUser(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelRateLimit",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _ChannelRateLimit_queueSize(ctx context.Context, field graphql.CollectedField, obj *objects.ChannelRateLimit) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -36838,6 +36874,8 @@ func (ec *executionContext) fieldContext_ChannelSettings_rateLimit(_ context.Con
 				return ec.fieldContext_ChannelRateLimit_tpm(ctx, field)
 			case "maxConcurrent":
 				return ec.fieldContext_ChannelRateLimit_maxConcurrent(ctx, field)
+			case "maxConcurrentPerUser":
+				return ec.fieldContext_ChannelRateLimit_maxConcurrentPerUser(ctx, field)
 			case "queueSize":
 				return ec.fieldContext_ChannelRateLimit_queueSize(ctx, field)
 			case "queueTimeoutMs":
@@ -103106,7 +103144,7 @@ func (ec *executionContext) unmarshalInputChannelRateLimitInput(ctx context.Cont
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"rpm", "tpm", "maxConcurrent", "queueSize", "queueTimeoutMs"}
+	fieldsInOrder := [...]string{"rpm", "tpm", "maxConcurrent", "maxConcurrentPerUser", "queueSize", "queueTimeoutMs"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -103134,6 +103172,13 @@ func (ec *executionContext) unmarshalInputChannelRateLimitInput(ctx context.Cont
 				return it, err
 			}
 			it.MaxConcurrent = data
+		case "maxConcurrentPerUser":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("maxConcurrentPerUser"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MaxConcurrentPerUser = data
 		case "queueSize":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("queueSize"))
 			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
@@ -138922,6 +138967,8 @@ func (ec *executionContext) _ChannelRateLimit(ctx context.Context, sel ast.Selec
 			out.Values[i] = ec._ChannelRateLimit_tpm(ctx, field, obj)
 		case "maxConcurrent":
 			out.Values[i] = ec._ChannelRateLimit_maxConcurrent(ctx, field, obj)
+		case "maxConcurrentPerUser":
+			out.Values[i] = ec._ChannelRateLimit_maxConcurrentPerUser(ctx, field, obj)
 		case "queueSize":
 			out.Values[i] = ec._ChannelRateLimit_queueSize(ctx, field, obj)
 		case "queueTimeoutMs":

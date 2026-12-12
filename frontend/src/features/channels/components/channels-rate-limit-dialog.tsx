@@ -32,6 +32,7 @@ const rateLimitFormSchema = z
     rpm: numericField,
     tpm: numericField,
     maxConcurrent: numericField,
+    maxConcurrentPerUser: numericField,
     queueSize: numericField,
     queueTimeoutMs: numericField,
     minInputTokens: numericField,
@@ -57,6 +58,7 @@ const emptyDefaults: RateLimitFormValues = {
   rpm: '',
   tpm: '',
   maxConcurrent: '',
+  maxConcurrentPerUser: '',
   queueSize: '',
   queueTimeoutMs: '',
   minInputTokens: '',
@@ -67,6 +69,7 @@ function valuesFromChannel(currentRow: Channel): RateLimitFormValues {
     rpm: currentRow.settings?.rateLimit?.rpm ?? '',
     tpm: currentRow.settings?.rateLimit?.tpm ?? '',
     maxConcurrent: currentRow.settings?.rateLimit?.maxConcurrent ?? '',
+    maxConcurrentPerUser: currentRow.settings?.rateLimit?.maxConcurrentPerUser ?? '',
     queueSize: currentRow.settings?.rateLimit?.queueSize ?? '',
     queueTimeoutMs: currentRow.settings?.rateLimit?.queueTimeoutMs ?? '',
     minInputTokens: currentRow.settings?.minInputTokens ?? '',
@@ -108,6 +111,7 @@ export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Prop
         rpm: normalize(values.rpm),
         tpm: normalize(values.tpm),
         maxConcurrent: normalize(values.maxConcurrent),
+        maxConcurrentPerUser: normalize(values.maxConcurrentPerUser),
         queueSize: normalize(values.queueSize),
         queueTimeoutMs: normalize(values.queueTimeoutMs),
       };
@@ -116,6 +120,7 @@ export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Prop
         rateLimit.rpm == null &&
         rateLimit.tpm == null &&
         rateLimit.maxConcurrent == null &&
+        rateLimit.maxConcurrentPerUser == null &&
         rateLimit.queueSize == null &&
         rateLimit.queueTimeoutMs == null;
 
@@ -209,6 +214,13 @@ export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Prop
                     'channels.dialogs.rateLimit.fields.maxConcurrent.label',
                     'channels.dialogs.rateLimit.fields.maxConcurrent.placeholder',
                     'channels.dialogs.rateLimit.fields.maxConcurrent.description'
+                  )}
+
+                  {renderNumericField(
+                    'maxConcurrentPerUser',
+                    'channels.dialogs.rateLimit.fields.maxConcurrentPerUser.label',
+                    'channels.dialogs.rateLimit.fields.maxConcurrentPerUser.placeholder',
+                    'channels.dialogs.rateLimit.fields.maxConcurrentPerUser.description'
                   )}
 
                   <FormField

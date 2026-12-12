@@ -369,6 +369,9 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 		// Forward the events to the live streaming.
 		withLivePreview(state, processor.LiveStreamRegistry),
 
+		// Per-user channel admission runs before the channel-wide semaphore so a
+		// locally rejected request never consumes channel capacity or RPM.
+		withChannelUserConcurrency(outbound, processor.channelLimiterManager),
 		// Per-channel concurrency admission runs before RPM admission so a locally
 		// rejected queue attempt does not consume RPM for a request that never
 		// reached upstream.

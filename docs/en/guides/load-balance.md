@@ -123,7 +123,8 @@ response = client.chat.completions.create(
   - Score decreases linearly as usage approaches the limit: `100 * (1 - max_usage_ratio)`
   - **-10000 points** (ranked last as fallback) when any limit is exhausted
 - **429 Retry-After**: When a channel returns HTTP 429 with a `Retry-After` header, the channel enters a cooldown period and receives -10000 points until the cooldown expires
-- **Configuration**: Set RPM, TPM, and Max Concurrent limits per channel in the management interface under **Rate Limit** settings
+- **Configuration**: Set RPM, TPM, Max Concurrent, and Max Concurrent Per User limits per channel in the management interface under **Rate Limit** settings
+- **Per-User Channel Cap**: `MaxConcurrentPerUser` rejects excess requests from one user with HTTP 429 instead of queuing them, then allows failover to another channel; local rejections do not penalize channel health or trigger provider cooldown
 - **Concurrency Fallback**: If `MaxConcurrent` is not configured but the default connection tracker has a per-channel capacity, adaptive balancing still penalizes channels with many in-flight requests and treats fully saturated channels as exhausted fallback candidates
 
 ## 🔧 Advanced Configuration

@@ -47,8 +47,9 @@ func (s *RateLimitAwareStrategy) Name() string {
 }
 
 // Score is the production-path scorer with minimal overhead.
-func (s *RateLimitAwareStrategy) Score(_ context.Context, channel *biz.Channel, _ *biz.AggregatedMetrics) float64 {
-	score, _ := s.score(channel, nil)
+func (s *RateLimitAwareStrategy) Score(ctx context.Context, channel *biz.Channel, _ *biz.AggregatedMetrics) float64 {
+	userKey, _ := channelUserConcurrencyKey(ctx)
+	score, _ := s.score(channel, userKey, nil)
 	return score
 }
 
@@ -60,7 +61,8 @@ func (s *RateLimitAwareStrategy) ScoreWithDebug(ctx context.Context, channel *bi
 		"channel_id": channel.ID,
 	}
 
-	score, exhaustedBy := s.score(channel, details)
+	userKey, _ := channelUserConcurrencyKey(ctx)
+	score, exhaustedBy := s.score(channel, userKey, details)
 
 	if exhaustedBy != "" {
 		details["exhausted"] = true
@@ -89,7 +91,7 @@ func (s *RateLimitAwareStrategy) ScoreWithDebug(ctx context.Context, channel *bi
 // score is the unified scorer. When details is nil, no diagnostic info is recorded.
 // Returns the final score and, if exhausted, the dimension that exhausted ("cooldown",
 // "rpm_or_tpm", or "concurrency"); empty string means not exhausted.
-func (s *RateLimitAwareStrategy) score(channel *biz.Channel, details map[string]any) (float64, string) {
+func (s *RateLimitAwareStrategy) score(channel *biz.Channel, userKey string, details map[string]any) (float64, string) {
 	if until, cooling := s.requestTracker.GetCooldownUntil(channel.ID); cooling {
 		if details != nil {
 			details["reason"] = "channel_in_cooldown"
@@ -107,6 +109,12 @@ func (s *RateLimitAwareStrategy) score(channel *biz.Channel, details map[string]
 	concurrencyScore, exhausted := s.scoreConcurrency(channel, details)
 	if exhausted {
 		return rateLimitExhaustedScore, "concurrency"
+	}
+
+	if userScore, userExhausted := s.scoreUserConcurrency(channel, userKey, details); userExhausted {
+		return rateLimitExhaustedScore, "user_concurrency"
+	} else {
+		concurrencyScore = min(concurrencyScore, userScore)
 	}
 
 	if details != nil {
@@ -285,6 +293,40 @@ func (s *RateLimitAwareStrategy) scoreConcurrency(channel *biz.Channel, details 
 	}
 
 	return scaleScore(queueCeiling, 1/(1+float64(waiting))), false
+}
+
+// scoreUserConcurrency down-ranks a channel when the acting user has reached
+// the channel's per-user cap. The admission middleware remains the authoritative
+// check; scoring only steers new requests toward channels with room for them.
+func (s *RateLimitAwareStrategy) scoreUserConcurrency(channel *biz.Channel, userKey string, details map[string]any) (float64, bool) {
+	if s.limiterManager == nil || userKey == "" || channel.Settings == nil || channel.Settings.RateLimit == nil {
+		return s.maxScore, false
+	}
+
+	limit := channel.Settings.RateLimit.MaxConcurrentPerUser
+	if limit == nil || *limit <= 0 {
+		return s.maxScore, false
+	}
+
+	inFlight := s.limiterManager.UserInFlight(channel.ID, userKey)
+	if details != nil {
+		details["user_concurrency_limit"] = *limit
+		details["user_concurrency_in_flight"] = inFlight
+	}
+
+	if int64(inFlight) >= *limit {
+		if details != nil {
+			details["user_concurrency_exhausted"] = true
+		}
+		return 0, true
+	}
+
+	ratio := float64(inFlight) / float64(*limit)
+	if details != nil {
+		details["user_concurrency_inflight_ratio"] = ratio
+	}
+
+	return scaleScore(s.maxScore, 1-ratio), false
 }
 
 // scaleScore clamps base * factor to [0, +inf). factor < 0 yields 0.

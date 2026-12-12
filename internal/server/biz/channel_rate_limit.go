@@ -29,6 +29,10 @@ func ValidateRateLimit(rl *objects.ChannelRateLimit) error {
 		return err
 	}
 
+	if err := nonNegativeRateLimitField("maxConcurrentPerUser", rl.MaxConcurrentPerUser); err != nil {
+		return err
+	}
+
 	if err := nonNegativeRateLimitField("queueSize", rl.QueueSize); err != nil {
 		return err
 	}

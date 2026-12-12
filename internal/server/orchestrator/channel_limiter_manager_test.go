@@ -238,6 +238,36 @@ func TestChannelLimiterManager_GetOrCreate_DropsStaleEntryWhenDisabled(t *testin
 	}
 }
 
+func TestChannelLimiterManager_UserConcurrency(t *testing.T) {
+	t.Parallel()
+
+	m := NewChannelLimiterManager()
+
+	require.True(t, m.TryAcquireUser(1, "user:1", 1))
+	require.False(t, m.TryAcquireUser(1, "user:1", 1), "same user must be capped")
+	require.True(t, m.TryAcquireUser(1, "user:2", 1), "different users have independent budgets")
+	require.True(t, m.TryAcquireUser(2, "user:1", 1), "different channels have independent budgets")
+	require.Equal(t, 1, m.UserInFlight(1, "user:1"))
+
+	m.ReleaseUser(1, "user:1")
+	m.ReleaseUser(1, "user:1")
+	require.Zero(t, m.UserInFlight(1, "user:1"), "unbalanced release must be a no-op")
+	require.True(t, m.TryAcquireUser(1, "user:1", 1), "released slot must be reusable")
+
+	m.ReleaseUser(1, "user:2")
+	m.ReleaseUser(2, "user:1")
+}
+
+func TestChannelLimiterManager_UserConcurrencyDisabledDoesNotTrack(t *testing.T) {
+	t.Parallel()
+
+	m := NewChannelLimiterManager()
+	for range 3 {
+		require.True(t, m.TryAcquireUser(1, "user:1", 0))
+	}
+	require.Zero(t, m.UserInFlight(1, "user:1"))
+}
+
 func TestChannelLimiterManager_GetOrCreate_DistinctChannels(t *testing.T) {
 	t.Parallel()
 

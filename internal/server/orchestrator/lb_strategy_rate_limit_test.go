@@ -9,10 +9,33 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ldm2060/axonhub/internal/contexts"
 	"github.com/ldm2060/axonhub/internal/ent"
 	"github.com/ldm2060/axonhub/internal/objects"
 	"github.com/ldm2060/axonhub/internal/server/biz"
 )
+
+func TestRateLimitAwareStrategy_Score_UserConcurrency(t *testing.T) {
+	t.Parallel()
+
+	tracker := NewChannelRequestTracker()
+	manager := NewChannelLimiterManager()
+	strategy := NewRateLimitAwareStrategy(tracker, manager)
+	limit := int64(2)
+	channel := &biz.Channel{Channel: &ent.Channel{
+		ID: 1, Name: "user-cap",
+		Settings: &objects.ChannelSettings{RateLimit: &objects.ChannelRateLimit{MaxConcurrentPerUser: &limit}},
+	}}
+
+	ctx := contexts.WithPrincipalUser(t.Context(), &ent.User{ID: 7})
+	require.True(t, manager.TryAcquireUser(channel.ID, "user:7", limit))
+	assert.Equal(t, 50.0, strategy.Score(ctx, channel, nil))
+	require.True(t, manager.TryAcquireUser(channel.ID, "user:7", limit))
+	assert.Equal(t, float64(rateLimitExhaustedScore), strategy.Score(ctx, channel, nil))
+
+	otherUser := contexts.WithPrincipalUser(t.Context(), &ent.User{ID: 8})
+	assert.Equal(t, 100.0, strategy.Score(otherUser, channel, nil), "another user must not inherit the cap")
+}
 
 func TestRateLimitAwareStrategy_Score_NoRateLimit(t *testing.T) {
 	tracker := NewChannelRequestTracker()

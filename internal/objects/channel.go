@@ -569,6 +569,12 @@ type ChannelRateLimit struct {
 	TPM           *int64 `json:"tpm,omitempty"`           // Tokens Per Minute, nil = unlimited
 	MaxConcurrent *int64 `json:"maxConcurrent,omitempty"` // Maximum concurrent requests, nil = unlimited
 
+	// MaxConcurrentPerUser caps how many concurrent requests one user may run
+	// through this channel. Nil or zero disables the cap. Excess requests are
+	// rejected with HTTP 429 rather than queued, so one user cannot occupy the
+	// channel's queue or block other users.
+	MaxConcurrentPerUser *int64 `json:"maxConcurrentPerUser,omitempty"`
+
 	// QueueSize controls the limiter mode when MaxConcurrent is set:
 	//   nil / 0 = soft mode (count only, no blocking, no rejection — preserves PR #1322 scoring behaviour)
 	//   > 0     = hard mode (FIFO wait queue with bounded capacity; excess requests rejected)

@@ -340,6 +340,7 @@ export const channelRateLimitSchema = z.object({
   rpm: z.number().int().nonnegative().optional().nullable(),
   tpm: z.number().int().nonnegative().optional().nullable(),
   maxConcurrent: z.number().int().nonnegative().optional().nullable(),
+  maxConcurrentPerUser: z.number().int().nonnegative().optional().nullable(),
   queueSize: z.number().int().nonnegative().optional().nullable(),
   queueTimeoutMs: z.number().int().nonnegative().optional().nullable(),
 });

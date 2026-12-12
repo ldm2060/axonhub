@@ -29,11 +29,12 @@ func TestValidateRateLimit(t *testing.T) {
 		{
 			name: "fully configured hard mode is allowed",
 			input: &objects.ChannelRateLimit{
-				RPM:            lo.ToPtr(int64(100)),
-				TPM:            lo.ToPtr(int64(10000)),
-				MaxConcurrent:  lo.ToPtr(int64(5)),
-				QueueSize:      lo.ToPtr(int64(20)),
-				QueueTimeoutMs: lo.ToPtr(int64(30000)),
+				RPM:                  lo.ToPtr(int64(100)),
+				TPM:                  lo.ToPtr(int64(10000)),
+				MaxConcurrent:        lo.ToPtr(int64(5)),
+				MaxConcurrentPerUser: lo.ToPtr(int64(2)),
+				QueueSize:            lo.ToPtr(int64(20)),
+				QueueTimeoutMs:       lo.ToPtr(int64(30000)),
 			},
 		},
 		{
@@ -62,6 +63,13 @@ func TestValidateRateLimit(t *testing.T) {
 				MaxConcurrent: lo.ToPtr(int64(-1)),
 			},
 			wantErr: "maxConcurrent must be >= 0",
+		},
+		{
+			name: "negative maxConcurrentPerUser rejected",
+			input: &objects.ChannelRateLimit{
+				MaxConcurrentPerUser: lo.ToPtr(int64(-1)),
+			},
+			wantErr: "maxConcurrentPerUser must be >= 0",
 		},
 		{
 			name: "negative queueSize rejected",

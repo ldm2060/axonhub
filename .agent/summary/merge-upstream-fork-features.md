@@ -42,6 +42,22 @@ model-developer data updates.
   rendering; preserved fork channel cells, request scoping and transform controls while
   adding upstream price, retry-filter, realtime and Mistral channel support.
 
+## Post-merge fork feature (2026-12-12): channel-level per-user concurrency
+
+- Added `MaxConcurrentPerUser` / `maxConcurrentPerUser` to channel rate-limit settings,
+  GraphQL input/output, the frontend form/schema/query, and English/Chinese locales.
+- Admission is process-local per `(channel ID, user key)`: acting user first, API-key owner
+  fallback, and independent budgets for ownerless service-account keys. Excess requests
+  return HTTP 429 without queueing, channel-health penalty, provider cooldown, or
+  same-channel retry; failover to another channel remains allowed.
+- Anchors that must survive future merges: `MaxConcurrentPerUser`, `maxConcurrentPerUser`,
+  `channelUserConcurrencyKey`, `TryAcquireUser`, `ReleaseUser`, `UserInFlight`,
+  `channel_user_concurrency_exceeded`, and
+  `channels.dialogs.rateLimit.fields.maxConcurrentPerUser.*`.
+- Verification: root/`llm` builds, lint, and tests pass, as does `make test-backend-all`;
+  the frontend gate and browser save/read-back check pass. Race tests could not run because
+  this Windows environment has no `gcc`.
+
 ## Post-resolution verification (2026-12-12)
 
 - Fork anchors rechecked after the final edits: `OwnerRule` 28, `CanRouteThroughChannel` 15,

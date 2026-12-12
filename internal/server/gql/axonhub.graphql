@@ -491,6 +491,7 @@ input ChannelRateLimitInput {
   rpm: Int
   tpm: Int
   maxConcurrent: Int
+  maxConcurrentPerUser: Int
   queueSize: Int
   queueTimeoutMs: Int
 }
@@ -499,6 +500,7 @@ type ChannelRateLimit {
   rpm: Int
   tpm: Int
   maxConcurrent: Int
+  maxConcurrentPerUser: Int
   queueSize: Int
   queueTimeoutMs: Int
 }
