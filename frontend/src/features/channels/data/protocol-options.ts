@@ -120,6 +120,8 @@ export function getConfigurableApiFormatsForChannelType(channelType: ChannelType
     'groq',
     'commandcode',
     'cloudflare',
+    'mistral_studio',
+    'mistral_vibe',
   ];
   const supportsSystemOne = systemOneCompatibleChannelTypes.includes(channelType);
   const supportsDecisions = channelType === 'openai' || channelType === 'opencode_go' || channelType === 'opencode_go_anthropic';

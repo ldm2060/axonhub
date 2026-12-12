@@ -23,6 +23,7 @@ import { useMe } from '@/features/auth/data/auth';
 import { useAllChannelSummarys } from '@/features/channels/data/channels';
 import { useUsers } from '@/features/users/data/users';
 import { RequestStatus } from '../data/schema';
+import { REQUEST_STATUS_FILTER_RETRIED } from '../utils/request-filters';
 import { DataTableViewOptions } from './data-table-view-options';
 import { MetricColorDialog } from './metric-color-dialog';
 import { MODEL_ID_COLUMN } from './requests-columns';
@@ -379,6 +380,10 @@ export function DataTableToolbar<TData>({
     {
       value: 'canceled' as RequestStatus,
       label: t('requests.status.canceled'),
+    },
+    {
+      value: REQUEST_STATUS_FILTER_RETRIED,
+      label: t('requests.status.retried'),
     },
   ];
 

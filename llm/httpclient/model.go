@@ -65,6 +65,12 @@ type Request struct {
 	// overwritten by values from the original inbound request.
 	PreserveHeadersOnInboundMerge []string `json:"-"`
 
+	// SkipInboundHeaderFilter when non-nil, prevents matching inbound headers
+	// (passed in http.CanonicalHeaderKey form) from being merged during
+	// MergeInboundRequest, avoiding in-place mutation of shared inbound headers
+	// across retries and channel switches.
+	SkipInboundHeaderFilter func(canonicalKey string) bool `json:"-"`
+
 	// OnResponseHeaders, when set, receives the upstream response headers.
 	OnResponseHeaders func(context.Context, http.Header) `json:"-"`
 }

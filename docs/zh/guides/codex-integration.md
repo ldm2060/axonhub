@@ -66,6 +66,8 @@ AxonHub 启动时会访问 `registry.npmjs.org`，查询 `@openai/codex` 的 `la
 - `POST /codex/responses`：Responses HTTP/SSE 推理。
 - `GET /codex/responses`：Responses WebSocket 推理。
 
+为兼容把 AxonHub 当作 `/v1/codex` 网关的客户端，以上路径也提供 `/v1/codex/...` 别名，例如 `GET /v1/codex/models`、`POST /v1/codex/responses` 和 `GET /v1/codex/responses`。别名与 `/codex/...` 使用相同的兼容开关、认证和限流中间件。
+
 #### 按对话聚合 Trace（重要）
 开启内置 Codex 追踪提取后，AxonHub 会将 `Session_id` header 作为 trace ID 使用：
 

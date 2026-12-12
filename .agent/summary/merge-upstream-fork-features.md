@@ -1,4 +1,75 @@
-# Fork-only feature inventory — merge of `remote/unstable` @ `ee7206323` (18 upstream commits, 2026-12-05)
+# Fork-only feature inventory — merge of `remote/unstable` @ `f6c67f67` (23 upstream commits, 2026-12-12)
+
+## This merge (2026-12-12): upstream highlights
+
+Unknown-currency model-price exchange rate handling (#3196/#3184), tier-bound validation (#3189),
+Gemini quoted-integer tool schemas (#3175), Gemini thinking capability fitting (#3159), Gemini
+Base URL version override (#3182), `xjson` transforms inside `additionalProperties` (#3190),
+Ollama `think=false` (#3188), OpenAI stream chunks without choices/usage (#3153), prompt cache
+key clamping (#3160), Mistral Studio/Vibe support (#3162), request retried-channel filtering
+(#3152), scheduled-disable re-enable rules (#3143), profile security/OIDC translations
+(#3179), tag popover sizing (#3156), day-card weekly/monthly periods (#3161), and dependency /
+model-developer data updates.
+
+## This merge (2026-12-12): decisions log
+
+- Resolution is complete. The previous merge's anchor table below remains the mandatory
+  post-resolution checklist.
+- No upstream data-migration files or `internal/build/VERSION` changes are present in
+  `HEAD...MERGE_HEAD`; Hazard 2 requires no migration rename. The next release remains the
+  latest fork tag plus one patch (`v0.2.47` → `v0.2.48`).
+- Codex compatibility fix: register the complete Codex surface under both `/codex` and
+  `/v1/codex`, because current Codex clients append `/models` / `/responses` to a configured
+  `/v1/codex` base URL. The reported `/v1/codex/models` 404 came from the static API 404 handler,
+  not from the compatibility switch. Documentation and the compatibility settings copy now
+  name both bases.
+- Live baseline on the previous `v0.2.46` binary and a copy of the existing DB: with Codex
+  compatibility enabled and a local catalog fixture, `GET /codex/models` returned 200 while
+  `GET /v1/codex/models` returned the exact reported `path not found` JSON 404.
+- Ent/GraphQL: regenerated from the merged schema superset. All 39 Ent tables and the fork's
+  channel ownership, visibility, sharing, quota-binding, pooling, client-restriction and
+  usage-monitor fields survive; both fork and upstream transform options are exposed.
+- Backend hybrids: kept the fork's ZCode/Kimi/Copilot routing and moved Kimi/ZCode dispatch
+  into the shared model-fetch entry point so auto-sync cannot bypass it; combined image
+  pruning with `DowngradeMidConversationSystem` and made raw-body pass-through skip whenever
+  either transform is active; preserved fork inbound-header behavior alongside upstream's
+  response-header callback; kept upstream Gemini thinking resolution and Mistral support.
+- Verification exposed a Windows-only concurrent settings-patch failure once the Go test
+  cache was invalidated. Settings patches now use striped per-channel in-process locks plus
+  bounded, context-aware CAS backoff, so same-process patches cannot overwrite each other
+  while cross-process version conflicts still retry safely.
+- Frontend hybrids: kept fork quota pools/monitor bindings and added upstream Mistral quota
+  rendering; preserved fork channel cells, request scoping and transform controls while
+  adding upstream price, retry-filter, realtime and Mistral channel support.
+
+## Post-resolution verification (2026-12-12)
+
+- Fork anchors rechecked after the final edits: `OwnerRule` 28, `CanRouteThroughChannel` 15,
+  `RouteGuard` 38, `enableSameChannelRetry` 10, `shared_with` 37, `myUsageStatsByUser` 7,
+  `myDailyUsageStatsByUser` 5, `manage_own_channels` 14, `usePresenceExitGuard` 4,
+  `auth.signIn.links.signUp` 6, `clientRestriction` 24, `concurrencyLimit` 11, and
+  `coding-plan` 17. Fork-only Ent tables and all three merged transform options remain in
+  generated code. No `github.com/looplj/axonhub` leaks, conflict markers, unresolved index
+  entries, whitespace errors, or unformatted changed Go files remain; the Docker Vite
+  `outDir` override is intact.
+- Root and `llm` builds pass with `GOEXPERIMENT=jsonv2`. Root and `llm` tests pass, as does
+  `make test-backend-all` (root, `llm`, desktop). Root and `llm` `golangci-lint` pass, including
+  a cache-clean root run, a warmed full root run, and `--new-from-rev=HEAD`. Focused Codex
+  route, transform-option, and concurrent channel-settings regression tests pass.
+- Frontend lint, `format:check`, `typecheck`, 607 unit tests (605 passed, 2 skipped), build,
+  and bundle budget checks pass.
+- The previous `v0.2.46` binary booted on `.agent/summary/merge-upstream-upgrade.db`, and the
+  merged binary upgraded that same copy with no migration errors. Live Codex checks on the
+  merged build returned identical 200 catalogs from `/codex/models` and `/v1/codex/models`,
+  returned the compatibility JSON 404 when disabled, and kept strict authentication at 401.
+- Browser verification passed for dashboard, channels list/edit/transform options (including
+  `maxImages` and `imagePruneBatchSize`), grouped models, request filters including retry
+  status, usage monitor, plugins, profile security, system security, and Codex compatibility
+  settings. A clean authenticated tab had no console errors; the OIDC identity section was
+  absent because the local DB has no OIDC providers configured. Verification servers and
+  browser tabs were stopped/closed afterward.
+
+# Previous merge inventory — `remote/unstable` @ `ee7206323` (18 upstream commits, 2026-12-05)
 
 Generated per merge-upstream skill **Hazard 0**. Every anchor below must still resolve in the
 merged tree after conflict resolution. Verify with `git grep -l <anchor>` — an anchor with zero

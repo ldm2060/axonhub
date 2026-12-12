@@ -66,6 +66,8 @@ The compatibility surface used by this guide is:
 - `POST /codex/responses` — Responses HTTP/SSE inference.
 - `GET /codex/responses` — Responses WebSocket inference.
 
+For clients that treat AxonHub as a `/v1/codex` gateway, the same surface is also available under `/v1/codex/...`, including `GET /v1/codex/models`, `POST /v1/codex/responses`, and `GET /v1/codex/responses`. These aliases use the same compatibility switch, authentication, and rate-limiting middleware as `/codex/...`.
+
 #### Trace aggregation by conversation (important)
 Enable the built-in Codex trace extraction to reuse the `Session_id` header as the trace ID:
 

@@ -938,6 +938,13 @@ export const QuotaCell = memo(({ row }: { row: Row<Channel> }) => {
   const bindings = channel.quotaMonitorBindings ?? [];
 
   if (limits.length === 0 && bindings.length === 0) {
+    if (channel.providerQuotaStatus?.status === 'exhausted') {
+      return (
+        <div className='flex justify-center'>
+          <span className='text-xs font-medium text-red-500'>{t('quota.status.exhausted')}</span>
+        </div>
+      );
+    }
     return (
       <div className='flex justify-center'>
         <span className='text-muted-foreground text-xs'>{t('quota.label.unavailable')}</span>

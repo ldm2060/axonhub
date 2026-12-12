@@ -254,13 +254,20 @@ func withChannelExpectedVersion(ctx context.Context, updatedAt time.Time) contex
 // patches to different fields both survive instead of the last write silently
 // erasing the other.
 func (svc *ChannelService) UpdateChannelSettings(ctx context.Context, id int, input *UpdateChannelSettingsInput) (*ent.Channel, error) {
+	// Serialize same-process patches before the optimistic read/merge/write
+	// cycle. The database version guard still protects against other processes
+	// and non-settings channel mutations.
+	settingsLock := &svc.channelSettingsLocks[uint(id)%uint(len(svc.channelSettingsLocks))]
+	settingsLock.Lock()
+	defer settingsLock.Unlock()
+
 	// Each conflict round lets at least one patch commit, so a handful of
 	// attempts resolves any realistic contention; the bound keeps a pathologically
 	// contended channel from retrying forever.
-	const maxMergeAttempts = 8
+	const maxMergeAttempts = 16
 
 	var lastErr error
-	for range maxMergeAttempts {
+	for attempt := range maxMergeAttempts {
 		// Read the stored settings under the write scope: callers may hold
 		// write_channels without read_channels, and this internal read is
 		// required to preserve the patch semantics. It does not expose
@@ -291,6 +298,19 @@ func (svc *ChannelService) UpdateChannelSettings(ctx context.Context, id int, in
 		// is reported as-is.
 		if errors.Is(err, ErrChannelUpdatedConcurrently) {
 			lastErr = err
+			if attempt == maxMergeAttempts-1 {
+				break
+			}
+
+			// Back off so concurrent callers do not retry in lockstep and
+			// repeatedly choose the same winner.
+			timer := time.NewTimer(time.Duration(1<<min(attempt, 5)) * time.Millisecond)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return nil, ctx.Err()
+			case <-timer.C:
+			}
 			continue
 		}
 

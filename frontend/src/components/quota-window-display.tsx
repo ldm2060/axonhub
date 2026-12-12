@@ -38,10 +38,14 @@ export function usagePercent(pct: number): number {
 export function UsageTimeBar({
   usagePercent,
   durationPercent,
+  ariaLabel,
+  ariaValueText,
   tooltip,
 }: {
   usagePercent: number;
   durationPercent?: number;
+  ariaLabel?: string;
+  ariaValueText?: string;
   tooltip: ReactNode;
 }) {
   const clamped = Math.min(Math.max(usagePercent || 0, 0), 100);
@@ -74,7 +78,16 @@ export function UsageTimeBar({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div className='relative cursor-default pb-1.5' tabIndex={0}>
+        <div
+          className='relative cursor-default pb-1.5'
+          role='progressbar'
+          tabIndex={0}
+          aria-label={ariaLabel}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={clamped}
+          aria-valuetext={ariaValueText}
+        >
           <div className='bg-muted/60 h-1.5 w-full overflow-hidden rounded-full'>
             <div
               className='h-full transition-all duration-500'

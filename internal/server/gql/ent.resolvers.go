@@ -723,6 +723,26 @@ func (r *queryResolver) Roles(ctx context.Context, after *entgql.Cursor[int], fi
 	)
 }
 
+// Systems is the resolver for the systems field. The entity remains in the
+// generated GraphQL schema for compatibility, but raw system settings are
+// owner-only even when a caller has read_settings.
+func (r *queryResolver) Systems(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.SystemOrder, where *ent.SystemWhereInput) (*ent.SystemConnection, error) {
+	if !scopes.IsDirectOwner(ctx) {
+		return nil, ErrNotOwner
+	}
+	if err := validatePaginationArgs(first, last); err != nil {
+		return nil, err
+	}
+	if orderBy != nil && orderBy.Field.String() == "CREATED_AT" {
+		orderBy.Field = ent.DefaultSystemOrder.Field
+	}
+
+	return r.client.System.Query().Paginate(ctx, after, first, before, last,
+		ent.WithSystemOrder(orderBy),
+		ent.WithSystemFilter(where.Filter),
+	)
+}
+
 // Threads is the resolver for the threads field.
 func (r *queryResolver) Threads(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.ThreadOrder, where *ent.ThreadWhereInput) (*ent.ThreadConnection, error) {
 	if err := validatePaginationArgs(first, last); err != nil {
@@ -1039,6 +1059,15 @@ func (r *roleResolver) ProjectID(ctx context.Context, obj *ent.Role) (*objects.G
 // UserRoles is the resolver for the userRoles field.
 func (r *roleResolver) UserRoles(ctx context.Context, obj *ent.Role) ([]*ent.UserRole, error) {
 	return obj.QueryUserRoles().All(ctx)
+}
+
+// ID is the resolver for the id field.
+func (r *systemResolver) ID(ctx context.Context, obj *ent.System) (*objects.GUID, error) {
+	if !scopes.IsDirectOwner(ctx) {
+		return nil, ErrNotOwner
+	}
+
+	return &objects.GUID{Type: ent.TypeSystem, ID: obj.ID}, nil
 }
 
 // ID is the resolver for the id field.

@@ -1313,6 +1313,8 @@ enum ChannelType @goModel(model: "github.com/ldm2060/axonhub/internal/ent/channe
   openai_image_generation
   atlascloud
   cline
+  mistral_studio
+  mistral_vibe
   codex
   vercel
   anthropic
@@ -4564,6 +4566,7 @@ enum ProviderQuotaStatusProviderType @goModel(model: "github.com/ldm2060/axonhub
   commandcode
   deepseek
   ollama
+  mistral
 }
 """
 ProviderQuotaStatusStatus is enum for the field status

@@ -102,7 +102,16 @@ func (h *codexRouteHarness) request(method, path, key string) *httptest.Response
 
 func TestCodexRoutes_Disabled(t *testing.T) {
 	h := newCodexRouteHarness(t)
-	for _, route := range []struct{ method, path string }{{"GET", "/codex/models"}, {"GET", "/codex/v1/user-auth-credential/whoami"}, {"POST", "/codex/responses"}, {"GET", "/codex/responses"}} {
+	for _, route := range []struct{ method, path string }{
+		{"GET", "/codex/models"},
+		{"GET", "/codex/v1/user-auth-credential/whoami"},
+		{"POST", "/codex/responses"},
+		{"GET", "/codex/responses"},
+		{"GET", "/v1/codex/models"},
+		{"GET", "/v1/codex/v1/user-auth-credential/whoami"},
+		{"POST", "/v1/codex/responses"},
+		{"GET", "/v1/codex/responses"},
+	} {
 		for _, key := range []string{"", "bad", h.key.Key} {
 			result := h.request(route.method, route.path, key)
 			require.Equal(t, 404, result.Code)
@@ -116,7 +125,9 @@ func TestCodexRoutes_StrictAuthentication(t *testing.T) {
 	h := newCodexRouteHarness(t)
 	require.NoError(t, h.system.SetCodexCompatibilitySettings(h.ctx, biz.CodexCompatibilitySettings{Enabled: true, ChannelID: &h.source.ID}))
 	for _, key := range []string{"", "bad", biz.NoAuthAPIKeyValue} {
-		require.Equal(t, 401, h.request("GET", "/codex/models", key).Code)
+		for _, path := range []string{"/codex/models", "/v1/codex/models"} {
+			require.Equal(t, 401, h.request("GET", path, key).Code)
+		}
 	}
 }
 

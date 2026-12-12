@@ -42,6 +42,8 @@ func (Channel) Fields() []ent.Field {
 				"openai_image_generation",
 				"atlascloud",
 				"cline",
+				"mistral_studio",
+				"mistral_vibe",
 				"codex",
 				"vercel",
 				"anthropic",

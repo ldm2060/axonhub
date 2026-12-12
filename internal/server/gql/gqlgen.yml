@@ -306,6 +306,9 @@ models:
   QueryChannelInput:
     model:
       - github.com/ldm2060/axonhub/internal/server/biz.QueryChannelsInput
+  QueryRequestInput:
+    model:
+      - github.com/ldm2060/axonhub/internal/server/biz.QueryRequestsInput
   StoragePolicy:
     model:
       - github.com/ldm2060/axonhub/internal/server/biz.StoragePolicy

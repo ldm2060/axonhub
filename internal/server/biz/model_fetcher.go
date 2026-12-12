@@ -24,6 +24,7 @@ import (
 	"github.com/ldm2060/axonhub/llm/transformer/cline"
 	"github.com/ldm2060/axonhub/llm/transformer/gemini/vertex"
 	"github.com/ldm2060/axonhub/llm/transformer/kimicode"
+	mistralvibe "github.com/ldm2060/axonhub/llm/transformer/mistral/vibe"
 	"github.com/ldm2060/axonhub/llm/transformer/openai/codex"
 	"github.com/ldm2060/axonhub/llm/transformer/openai/copilot"
 	openairt "github.com/ldm2060/axonhub/llm/transformer/openai/realtime"
@@ -506,6 +507,11 @@ const (
 )
 
 func (f *ModelFetcher) FetchModels(ctx context.Context, input FetchModelsInput) (*FetchModelsResult, error) {
+	return f.fetchModels(ctx, input, previewModels)
+}
+
+//nolint:maintidx // Handles every channel type in one pass and is hard to split.
+func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, mode modelFetchMode) (*FetchModelsResult, error) {
 	if input.ChannelType == channel.TypeKimiCode.String() {
 		return f.fetchKimiCodeModels(ctx, input)
 	}
@@ -514,11 +520,6 @@ func (f *ModelFetcher) FetchModels(ctx context.Context, input FetchModelsInput) 
 		return f.fetchZCodeModels(ctx, input)
 	}
 
-	return f.fetchModels(ctx, input, previewModels)
-}
-
-//nolint:maintidx // Handles every channel type in one pass and is hard to split.
-func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, mode modelFetchMode) (*FetchModelsResult, error) {
 	if input.ChannelType == channel.TypeAntigravity.String() {
 		models, err := f.fetchAntigravityModels(ctx, input)
 		if err != nil {
@@ -1238,8 +1239,8 @@ func (f *ModelFetcher) prepareModelsEndpointWithVertexBinding(channelType channe
 
 		return baseURL + "/v1/models", headers
 	case channelType.IsGemini():
-		if strings.Contains(baseURL, "/v1") {
-			return baseURL + "/models", headers
+		if useRawURL || strings.Contains(baseURL, "/v1") {
+			return strings.TrimRight(baseURL, "/") + "/models", headers
 		}
 
 		return baseURL + "/v1beta/models", headers
@@ -1251,6 +1252,9 @@ func (f *ModelFetcher) prepareModelsEndpointWithVertexBinding(channelType channe
 		// Return empty URL to indicate no direct model API - use fetchCopilotModels instead
 		return "", headers
 	default:
+		if channelType == channel.TypeMistralVibe {
+			headers.Set("User-Agent", mistralvibe.DefaultUserAgent)
+		}
 		if useRawURL {
 			return baseURL + "/models", headers
 		}

@@ -42,12 +42,14 @@ func TestCodexRoutes_CallerIntersection(t *testing.T) {
 		{"ah-empty", "local-only", `{"extension":true,"models":[]}`},
 	} {
 		h.db.APIKey.Create().SetName(tc.key).SetKey(tc.key).SetType(apikey.TypeUser).SetUserID(h.key.UserID).SetProjectID(h.key.ProjectID).SetProfiles(&objects.APIKeyProfiles{ActiveProfile: "only", Profiles: []objects.APIKeyProfile{{Name: "only", ModelIDs: []string{tc.model}}}}).SaveX(h.ctx)
-		result := h.request("GET", "/codex/models?client_version=0.162.1", tc.key)
-		require.Equal(t, 200, result.Code, result.Body.String())
-		require.JSONEq(t, tc.expected, result.Body.String())
-		require.Equal(t, "no-store", result.Header().Get("Cache-Control"))
-		require.Empty(t, result.Header().Get("ETag"))
-		require.Empty(t, result.Header().Get("Set-Cookie"))
+		for _, path := range []string{"/codex/models?client_version=0.162.1", "/v1/codex/models?client_version=0.162.1"} {
+			result := h.request("GET", path, tc.key)
+			require.Equal(t, 200, result.Code, result.Body.String())
+			require.JSONEq(t, tc.expected, result.Body.String())
+			require.Equal(t, "no-store", result.Header().Get("Cache-Control"))
+			require.Empty(t, result.Header().Get("ETag"))
+			require.Empty(t, result.Header().Get("Set-Cookie"))
+		}
 	}
 	require.Equal(t, channel.StatusDisabled, h.db.Channel.GetX(h.ctx, h.source.ID).Status)
 }

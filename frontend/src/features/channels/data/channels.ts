@@ -162,6 +162,8 @@ const CREATE_CHANNEL_MUTATION = `
           replaceDeveloperRoleWithSystem
           reasoningEffortMapping { from to }
           downgradeMidConversationSystem
+          maxImages
+          imagePruneBatchSize
         }
         passThroughUserAgent
         preferResponsesWebSocket
@@ -308,6 +310,8 @@ const DUPLICATE_CHANNEL_MUTATION = `
           replaceDeveloperRoleWithSystem
           reasoningEffortMapping { from to }
           downgradeMidConversationSystem
+          maxImages
+          imagePruneBatchSize
         }
         passThroughUserAgent
         preferResponsesWebSocket
@@ -454,6 +458,8 @@ const BULK_CREATE_CHANNELS_MUTATION = `
           replaceDeveloperRoleWithSystem
           reasoningEffortMapping { from to }
           downgradeMidConversationSystem
+          maxImages
+          imagePruneBatchSize
         }
         passThroughUserAgent
         preferResponsesWebSocket
@@ -599,6 +605,8 @@ const CHANNEL_FIELDS_FRAGMENT = `
           replaceDeveloperRoleWithSystem
           reasoningEffortMapping { from to }
           downgradeMidConversationSystem
+          maxImages
+          imagePruneBatchSize
         }
         passThroughUserAgent
         preferResponsesWebSocket
@@ -875,6 +883,8 @@ const BULK_IMPORT_CHANNELS_MUTATION = `
             replaceDeveloperRoleWithSystem
             reasoningEffortMapping { from to }
             downgradeMidConversationSystem
+            maxImages
+            imagePruneBatchSize
           }
           passThroughUserAgent
           preferResponsesWebSocket
@@ -1142,6 +1152,8 @@ const BULK_UPDATE_CHANNEL_ORDERING_MUTATION = `
             replaceDeveloperRoleWithSystem
             reasoningEffortMapping { from to }
             downgradeMidConversationSystem
+            maxImages
+            imagePruneBatchSize
           }
           passThroughUserAgent
           preferResponsesWebSocket
@@ -1504,6 +1516,8 @@ const CHANNEL_QUERY_FULL_NODE_SELECTION = `
               replaceDeveloperRoleWithSystem
               reasoningEffortMapping { from to }
               downgradeMidConversationSystem
+              maxImages
+              imagePruneBatchSize
             }
             passThroughUserAgent
             preferResponsesWebSocket

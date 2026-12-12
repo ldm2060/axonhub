@@ -227,6 +227,14 @@ var openAIChatOnlyDefaultEndpoints = []objects.ChannelEndpoint{
 	{APIFormat: llm.APIFormatOpenAIChatCompletion.String()},
 }
 
+var mistralStudioDefaultEndpoints = []objects.ChannelEndpoint{
+	{APIFormat: llm.APIFormatOpenAIChatCompletion.String()},
+	{APIFormat: llm.APIFormatOpenAIResponse.String()},
+	{APIFormat: llm.APIFormatOpenAIEmbedding.String()},
+	{APIFormat: llm.APIFormatOpenAIModeration.String()},
+	{APIFormat: llm.APIFormatOpenAISpeech.String()},
+}
+
 var minimaxDefaultEndpoints = []objects.ChannelEndpoint{
 	{APIFormat: llm.APIFormatOpenAIChatCompletion.String()},
 	{APIFormat: llm.APIFormatOpenAIImageGeneration.String()},
@@ -256,6 +264,8 @@ var defaultEndpointsForChannelType = map[channel.Type][]objects.ChannelEndpoint{
 	channel.TypeQiniu:           {{APIFormat: llm.APIFormatOpenAIChatCompletion.String(), Path: "", BaseURL: "", Transport: ""}},
 	channel.TypeQiniuAnthropic:  {{APIFormat: llm.APIFormatAnthropicMessage.String(), Path: "", BaseURL: "", Transport: ""}},
 	channel.TypeCline:           openAIChatOnlyDefaultEndpoints,
+	channel.TypeMistralStudio:   mistralStudioDefaultEndpoints,
+	channel.TypeMistralVibe:     openAIChatOnlyDefaultEndpoints,
 	channel.TypeCodex: {
 		{APIFormat: llm.APIFormatOpenAIResponse.String()},
 		{APIFormat: llm.APIFormatOpenAIResponseWebSocket.String()},

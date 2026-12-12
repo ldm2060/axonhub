@@ -1,3 +1,12 @@
+// 职责: 按供应商分组渠道类型，并提供供应商图标与配色。
+// 关联文件:
+//   frontend/src/features/channels/data/config_channels.ts
+//   frontend/src/features/channels/data/schema.ts
+//   frontend/src/locales/en/channels.json
+//   frontend/src/locales/zh-CN/channels.json
+// 遵循的 Rules:
+//   .agents/rules/frontend-general.md
+//   .agents/rules/frontend-i18n.md
 import type { ComponentType } from 'react';
 import AiHubMix from '@lobehub/icons/es/AiHubMix/components/Mono.js';
 import Anthropic from '@lobehub/icons/es/Anthropic/components/Mono.js';
@@ -17,6 +26,7 @@ import Groq from '@lobehub/icons/es/Groq/components/Mono.js';
 import Jina from '@lobehub/icons/es/Jina/components/Mono.js';
 import LongCat from '@lobehub/icons/es/LongCat/components/Mono.js';
 import Minimax from '@lobehub/icons/es/Minimax/components/Mono.js';
+import Mistral from '@lobehub/icons/es/Mistral/components/Mono.js';
 import ModelScope from '@lobehub/icons/es/ModelScope/components/Mono.js';
 import Moonshot from '@lobehub/icons/es/Moonshot/components/Mono.js';
 import Ollama from '@lobehub/icons/es/Ollama/components/Mono.js';
@@ -317,6 +327,18 @@ export const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
     icon: Cline,
     color: 'bg-purple-100 text-purple-800 border-purple-200',
     channelTypes: ['cline'],
+  },
+  mistral_vibe: {
+    provider: 'mistral_vibe',
+    icon: Mistral,
+    color: 'bg-orange-100 text-orange-800 border-orange-200',
+    channelTypes: ['mistral_vibe'],
+  },
+  mistral_studio: {
+    provider: 'mistral_studio',
+    icon: Mistral,
+    color: 'bg-orange-100 text-orange-800 border-orange-200',
+    channelTypes: ['mistral_studio'],
   },
   groq: {
     provider: 'groq',

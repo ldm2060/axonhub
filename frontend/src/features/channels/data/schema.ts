@@ -89,6 +89,8 @@ export const channelTypeSchema = z.enum([
   'qiniu_anthropic',
   'fenno',
   'cline',
+  'mistral_vibe',
+  'mistral_studio',
   'codex',
   'anthropic',
   'anthropic_aws',
@@ -312,6 +314,8 @@ export const transformOptionsSchema = z.object({
   replaceDeveloperRoleWithSystem: z.boolean().optional(),
   reasoningEffortMapping: z.array(reasoningEffortMappingSchema).nullish(),
   downgradeMidConversationSystem: z.boolean().nullish(),
+  maxImages: z.number().int().positive().nullish(),
+  imagePruneBatchSize: z.number().int().positive().nullish(),
 });
 export type TransformOptions = z.infer<typeof transformOptionsSchema>;
 
