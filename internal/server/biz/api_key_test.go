@@ -1849,11 +1849,16 @@ func TestAPIKeyService_DeleteAPIKey(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, apiKey.ID, deleted.ID)
 
-		// Verify the key is truly gone (hard delete)
-		hardDeleteCtx := schematype.SkipSoftDelete(ctx)
-		_, err = client.APIKey.Get(hardDeleteCtx, apiKey.ID)
+		// The key must be hidden from normal queries but kept as a soft-deleted
+		// row so historical usage continues to resolve its owner.
+		_, err = client.APIKey.Get(ctx, apiKey.ID)
 		require.Error(t, err)
 		require.True(t, ent.IsNotFound(err))
+
+		softDeletedCtx := schematype.SkipSoftDelete(ctx)
+		softDeleted, err := client.APIKey.Get(softDeletedCtx, apiKey.ID)
+		require.NoError(t, err)
+		require.NotZero(t, softDeleted.DeletedAt)
 	})
 
 	t.Run("Reject delete of enabled key", func(t *testing.T) {
@@ -1885,11 +1890,16 @@ func TestAPIKeyService_DeleteAPIKey(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, apiKey.ID, deleted.ID)
 
-		// Verify the key is truly gone (hard delete)
-		hardDeleteCtx := schematype.SkipSoftDelete(ctx)
-		_, err = client.APIKey.Get(hardDeleteCtx, apiKey.ID)
+		// The key must be hidden from normal queries but kept as a soft-deleted
+		// row so historical usage continues to resolve its owner.
+		_, err = client.APIKey.Get(ctx, apiKey.ID)
 		require.Error(t, err)
 		require.True(t, ent.IsNotFound(err))
+
+		softDeletedCtx := schematype.SkipSoftDelete(ctx)
+		softDeleted, err := client.APIKey.Get(softDeletedCtx, apiKey.ID)
+		require.NoError(t, err)
+		require.NotZero(t, softDeleted.DeletedAt)
 	})
 
 	t.Run("Delete non-existent key returns error", func(t *testing.T) {

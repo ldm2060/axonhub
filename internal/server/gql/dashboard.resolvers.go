@@ -936,8 +936,6 @@ func (r *queryResolver) UsageStatsByUser(ctx context.Context, timeWindow *string
 			userTable.C("id"),
 		)
 
-		s.Where(sql.EQ(apiKeyTable.C(apikey.FieldDeletedAt), 0))
-
 		s.Select(
 			sql.As(userTable.C("id"), "user_id"),
 			sql.As(userTable.C("first_name"), "first_name"),
@@ -1060,8 +1058,6 @@ func (r *queryResolver) DailyUsageStatsByUser(ctx context.Context, days *int) ([
 				apiKeyTable.C(apikey.FieldUserID),
 				userTable.C("id"),
 			)
-
-			s.Where(sql.EQ(apiKeyTable.C(apikey.FieldDeletedAt), 0))
 
 			createdAtCol := s.C(usagelog.FieldCreatedAt)
 			var dateExpr string

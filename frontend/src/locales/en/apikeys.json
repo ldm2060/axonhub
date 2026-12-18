@@ -261,7 +261,7 @@
   "apikeys.templateTransfer.overwriteSuccess": "Template “{{name}}” was overwritten in the target project",
   "apikeys.templateTransfer.saveError": "Failed to save the template. Check your API key management permission in the target project.",
   "apikeys.dialogs.delete.title": "Delete API Key",
-  "apikeys.dialogs.delete.description": "Are you sure you want to delete this API key? This action cannot be undone. All associated request history will be permanently deleted.",
+  "apikeys.dialogs.delete.description": "Are you sure you want to delete this API key? This action cannot be undone. The key will stop working, and its request history and usage statistics will be kept.",
   "apikeys.actions.delete": "Delete",
   "apikeys.messages.deleteSuccess": "API Key deleted successfully"
 }

@@ -1414,9 +1414,9 @@ func (r *queryResolver) MyUsageStatsByUser(ctx context.Context, timeWindow *stri
 			userTable.C("id"),
 		)
 
-		// Scope to the current user's own API keys.
+		// Scope to the current user's own API keys, including deleted keys so
+		// historical usage is still attributed to the user.
 		s.Where(sql.EQ(apiKeyTable.C(apikey.FieldUserID), currentUser.ID))
-		s.Where(sql.EQ(apiKeyTable.C(apikey.FieldDeletedAt), 0))
 
 		s.Select(
 			sql.As(userTable.C("id"), "user_id"),
@@ -1509,9 +1509,9 @@ func (r *queryResolver) MyDailyUsageStatsByUser(ctx context.Context, days *int) 
 				userTable.C("id"),
 			)
 
-			// Scope to the current user's own API keys.
+			// Scope to the current user's own API keys, including deleted keys so
+			// historical usage is still attributed to the user.
 			s.Where(sql.EQ(apiKeyTable.C(apikey.FieldUserID), currentUser.ID))
-			s.Where(sql.EQ(apiKeyTable.C(apikey.FieldDeletedAt), 0))
 
 			createdAtCol := s.C(usagelog.FieldCreatedAt)
 			var dateExpr string

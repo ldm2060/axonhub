@@ -13,6 +13,7 @@ import (
 	"github.com/ldm2060/axonhub/internal/ent/apikey"
 	"github.com/ldm2060/axonhub/internal/ent/channel"
 	"github.com/ldm2060/axonhub/internal/ent/requestexecution"
+	"github.com/ldm2060/axonhub/internal/ent/schema/schematype"
 	"github.com/ldm2060/axonhub/internal/ent/usagelog"
 	"github.com/ldm2060/axonhub/internal/objects"
 	"github.com/ldm2060/axonhub/internal/server/biz"
@@ -91,7 +92,7 @@ func (r *queryResolver) resolveFilterAPIKeyIDs(ctx context.Context, filter *Anal
 		userIDs := lo.Map(filter.UserIDs, func(g *objects.GUID, _ int) int { return g.ID })
 		apiKeys, err := r.client.APIKey.Query().
 			Where(apikey.UserIDIn(userIDs...)).
-			All(ctx)
+			All(schematype.SkipSoftDelete(ctx))
 		if err != nil {
 			return nil, hasUserFilter
 		}
@@ -214,7 +215,6 @@ func (r *queryResolver) queryDimensionPerformanceStats(
 					apiKeyTable.C(apikey.FieldUserID),
 					userTable.C("id"),
 				)
-				s.Where(sql.EQ(apiKeyTable.C(apikey.FieldDeletedAt), 0))
 				dimensionIDColumn = userTable.C("id")
 			default:
 				return
@@ -397,7 +397,7 @@ func (r *queryResolver) queryAPIKeyStats(ctx context.Context, filter *AnalyticsF
 
 	if len(rawResults) > 0 {
 		akIDs := lo.Map(rawResults, func(item apiKeyStatsRaw, _ int) int { return item.APIKeyID })
-		apiKeys, qErr := r.client.APIKey.Query().Where(apikey.IDIn(akIDs...)).All(ctx)
+		apiKeys, qErr := r.client.APIKey.Query().Where(apikey.IDIn(akIDs...)).All(schematype.SkipSoftDelete(ctx))
 		if qErr != nil {
 			return nil, fmt.Errorf("failed to get API key details: %w", qErr)
 		}
@@ -454,7 +454,6 @@ func (r *queryResolver) queryUserStats(ctx context.Context, filter *AnalyticsFil
 				apiKeyTable.C(apikey.FieldUserID),
 				userTable.C("id"),
 			)
-			s.Where(sql.EQ(apiKeyTable.C(apikey.FieldDeletedAt), 0))
 
 			r.buildAnalyticsWhere(s, filter, apiKeyIDs, hasUserFilter)
 

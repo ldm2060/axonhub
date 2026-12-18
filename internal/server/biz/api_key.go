@@ -24,7 +24,6 @@ import (
 	"github.com/ldm2060/axonhub/internal/ent/apikey"
 	"github.com/ldm2060/axonhub/internal/ent/privacy"
 	"github.com/ldm2060/axonhub/internal/ent/project"
-	"github.com/ldm2060/axonhub/internal/ent/request"
 	"github.com/ldm2060/axonhub/internal/ent/schema/schematype"
 	"github.com/ldm2060/axonhub/internal/ent/user"
 	"github.com/ldm2060/axonhub/internal/log"
@@ -1293,7 +1292,10 @@ func (s *APIKeyService) RotateAPIKey(ctx context.Context, id int) (*ent.APIKey, 
 	return rotated, nil
 }
 
-// DeleteAPIKey permanently deletes an API key and its associated requests.
+// DeleteAPIKey soft-deletes an API key while retaining its history. The key is
+// removed from authentication and management queries, but its row (and the
+// requests/usage logs that reference it) stay so analytics can still attribute
+// historical usage to the owning user.
 // Enabled API keys must be disabled or archived first.
 func (s *APIKeyService) DeleteAPIKey(ctx context.Context, id int) (*ent.APIKey, error) {
 	client := s.entFromContext(ctx)
@@ -1306,14 +1308,6 @@ func (s *APIKeyService) DeleteAPIKey(ctx context.Context, id int) (*ent.APIKey, 
 		return nil, xerrors.ValidationError(ErrAPIKeyDeleteEnabled.Error())
 	}
 
-	// Cascade delete associated requests
-	_, err = client.Request.Delete().Where(request.HasAPIKeyWith(apikey.ID(id))).Exec(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to delete associated requests: %w", err)
-	}
-
-	// Hard delete the API key, bypassing SoftDeleteMixin
-	ctx = schematype.SkipSoftDelete(ctx)
 	err = client.APIKey.DeleteOneID(id).Exec(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to delete API key: %w", err)

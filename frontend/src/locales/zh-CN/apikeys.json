@@ -261,7 +261,7 @@
   "apikeys.templateTransfer.overwriteSuccess": "目标项目中的模板“{{name}}”已覆盖",
   "apikeys.templateTransfer.saveError": "保存模板失败，请确认你拥有目标项目的 API Key 管理权限。",
   "apikeys.dialogs.delete.title": "删除 API Key",
-  "apikeys.dialogs.delete.description": "确定要删除此 API Key 吗？此操作不可撤销，所有关联的请求记录将被永久删除。",
+  "apikeys.dialogs.delete.description": "确定要删除此 API Key 吗？此操作不可撤销，删除后该 Key 将无法再使用，历史请求记录和用量统计会保留。",
   "apikeys.actions.delete": "删除",
   "apikeys.messages.deleteSuccess": "API Key 已删除"
 }

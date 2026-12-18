@@ -221,8 +221,8 @@ func (r *queryResolver) queryAPIKeyUsageAggregates(
 				apiKeyTable.C(apikey.FieldID),
 			)
 
-			// Match the previous behavior: soft-deleted API keys are not shown.
-			s.Where(sql.EQ(apiKeyTable.C(apikey.FieldDeletedAt), 0))
+			// Deleted API keys stay in the join so their historical usage is
+			// still attributed instead of disappearing from the widget.
 			if applyFilter {
 				s.Where(sql.GTE(s.C(usagelog.FieldCreatedAt), since))
 			}
