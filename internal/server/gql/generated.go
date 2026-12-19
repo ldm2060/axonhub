@@ -779,6 +779,7 @@ type ComplexityRoot struct {
 		HideMappedModels            func(childComplexity int) int
 		HideOriginalModels          func(childComplexity int) int
 		LowercaseModelID            func(childComplexity int) int
+		MaxInputTokens              func(childComplexity int) int
 		MaxSingleChannelRetries     func(childComplexity int) int
 		MinInputTokens              func(childComplexity int) int
 		ModelMappings               func(childComplexity int) int
@@ -6385,6 +6386,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.ChannelSettings.LowercaseModelID(childComplexity), true
+	case "ChannelSettings.maxInputTokens":
+		if e.complexity.ChannelSettings.MaxInputTokens == nil {
+			break
+		}
+
+		return e.complexity.ChannelSettings.MaxInputTokens(childComplexity), true
 	case "ChannelSettings.maxSingleChannelRetries":
 		if e.complexity.ChannelSettings.MaxSingleChannelRetries == nil {
 			break
@@ -29792,6 +29799,8 @@ func (ec *executionContext) fieldContext_Channel_settings(_ context.Context, fie
 				return ec.fieldContext_ChannelSettings_retryableErrorPatterns(ctx, field)
 			case "minInputTokens":
 				return ec.fieldContext_ChannelSettings_minInputTokens(ctx, field)
+			case "maxInputTokens":
+				return ec.fieldContext_ChannelSettings_maxInputTokens(ctx, field)
 			case "maxSingleChannelRetries":
 				return ec.fieldContext_ChannelSettings_maxSingleChannelRetries(ctx, field)
 			case "responseTimeout":
@@ -37015,6 +37024,35 @@ func (ec *executionContext) _ChannelSettings_minInputTokens(ctx context.Context,
 }
 
 func (ec *executionContext) fieldContext_ChannelSettings_minInputTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelSettings_maxInputTokens(ctx context.Context, field graphql.CollectedField, obj *objects.ChannelSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelSettings_maxInputTokens,
+		func(ctx context.Context) (any, error) {
+			return obj.MaxInputTokens, nil
+		},
+		nil,
+		ec.marshalOInt2ᚖint,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelSettings_maxInputTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "ChannelSettings",
 		Field:      field,
@@ -103478,7 +103516,7 @@ func (ec *executionContext) unmarshalInputChannelSettingsInput(ctx context.Conte
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"realtime", "extraModelPrefix", "modelMappings", "autoTrimedModelPrefixes", "autoTrimedModelSuffixes", "hideOriginalModels", "hideMappedModels", "lowercaseModelId", "proxy", "transformOptions", "headerOverrideOperations", "bodyOverrideOperations", "passThroughUserAgent", "passThroughBody", "syncModelPrices", "preferResponsesWebSocket", "rateLimit", "enableSameChannelRetry", "retryableStatusCodes", "retryableErrorPatterns", "minInputTokens", "maxSingleChannelRetries", "responseTimeout", "modelProtocols", "apiKeyStrategy", "apiKeyRoundRobinSwitchAfter", "providerQuota", "quotaRoutingMode", "pooling"}
+	fieldsInOrder := [...]string{"realtime", "extraModelPrefix", "modelMappings", "autoTrimedModelPrefixes", "autoTrimedModelSuffixes", "hideOriginalModels", "hideMappedModels", "lowercaseModelId", "proxy", "transformOptions", "headerOverrideOperations", "bodyOverrideOperations", "passThroughUserAgent", "passThroughBody", "syncModelPrices", "preferResponsesWebSocket", "rateLimit", "enableSameChannelRetry", "retryableStatusCodes", "retryableErrorPatterns", "minInputTokens", "maxInputTokens", "maxSingleChannelRetries", "responseTimeout", "modelProtocols", "apiKeyStrategy", "apiKeyRoundRobinSwitchAfter", "providerQuota", "quotaRoutingMode", "pooling"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -103632,6 +103670,13 @@ func (ec *executionContext) unmarshalInputChannelSettingsInput(ctx context.Conte
 				return it, err
 			}
 			it.MinInputTokens = data
+		case "maxInputTokens":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("maxInputTokens"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MaxInputTokens = data
 		case "maxSingleChannelRetries":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("maxSingleChannelRetries"))
 			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
@@ -139400,6 +139445,8 @@ func (ec *executionContext) _ChannelSettings(ctx context.Context, sel ast.Select
 			out.Values[i] = ec._ChannelSettings_retryableErrorPatterns(ctx, field, obj)
 		case "minInputTokens":
 			out.Values[i] = ec._ChannelSettings_minInputTokens(ctx, field, obj)
+		case "maxInputTokens":
+			out.Values[i] = ec._ChannelSettings_maxInputTokens(ctx, field, obj)
 		case "maxSingleChannelRetries":
 			out.Values[i] = ec._ChannelSettings_maxSingleChannelRetries(ctx, field, obj)
 		case "responseTimeout":

@@ -95,7 +95,7 @@ func selectCandidates(inbound *PersistentInboundTransformer, quotaProvider Provi
 
 		selector = WithStreamPolicySelector(selector)
 		selector = WithAvailabilitySelector(selector, systemService)
-		selector = WithMinInputTokensSelector(selector)
+		selector = WithInputTokensSelector(selector)
 		selector = WithClientRestrictionSelector(selector, settingsRetryPolicyProvider{policy: &settings.RetryPolicy})
 
 		gate := NewQuotaRoutingGate(quotaProvider, settings.QuotaRouting)

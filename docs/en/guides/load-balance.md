@@ -126,6 +126,7 @@ response = client.chat.completions.create(
 - **Configuration**: Set RPM, TPM, Max Concurrent, and Max Concurrent Per User limits per channel in the management interface under **Rate Limit** settings
 - **Per-User Channel Cap**: `MaxConcurrentPerUser` rejects excess requests from one user with HTTP 429 instead of queuing them, then allows failover to another channel; local rejections do not penalize channel health or trigger provider cooldown
 - **Concurrency Fallback**: If `MaxConcurrent` is not configured but the default connection tracker has a per-channel capacity, adaptive balancing still penalizes channels with many in-flight requests and treats fully saturated channels as exhausted fallback candidates
+- **Input Token Bounds**: `MinInputTokens` and `MaxInputTokens` let a request use a channel only when its estimated prompt token count falls within the inclusive `[MinInputTokens, MaxInputTokens]` range; other requests use other channels, and fail with an invalid-model error when no channel is left. The token count is a character-based estimate rather than the upstream tokenizer's count. Both bounds are optional — leave them empty for no limit. Configure them per channel under **Rate Limit** → **Routing Policy**
 
 ## 🔧 Advanced Configuration
 

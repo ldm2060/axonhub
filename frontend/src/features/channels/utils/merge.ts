@@ -132,6 +132,7 @@ export function mergeChannelSettingsForUpdate(
     retryableStatusCodes: pick('retryableStatusCodes', existing?.retryableStatusCodes ?? []),
     retryableErrorPatterns: pick('retryableErrorPatterns', existing?.retryableErrorPatterns ?? []),
     minInputTokens: pick('minInputTokens', existing?.minInputTokens ?? null),
+    maxInputTokens: pick('maxInputTokens', existing?.maxInputTokens ?? null),
     maxSingleChannelRetries: pick('maxSingleChannelRetries', existing?.maxSingleChannelRetries ?? null),
 
     responseTimeout: pick('responseTimeout', existing?.responseTimeout ?? null),

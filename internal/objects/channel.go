@@ -295,6 +295,11 @@ type ChannelSettings struct {
 	// nil means no minimum (default).
 	MinInputTokens *int `json:"minInputTokens,omitempty"`
 
+	// MaxInputTokens sets the maximum estimated prompt tokens for a request to use this channel.
+	// When set, requests with more prompt tokens will be routed to other channels.
+	// nil and values below 1 mean no maximum (default).
+	MaxInputTokens *int `json:"maxInputTokens,omitempty"`
+
 	// MaxSingleChannelRetries overrides the global "max single channel retries"
 	// for this channel. When nil, the channel inherits the global retry policy.
 	// Pointer so GQL emits null instead of 0 for channels that never set it.

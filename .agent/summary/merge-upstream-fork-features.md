@@ -93,6 +93,25 @@ grouping (#3218), startup error printing (#3236), and dependency bumps (Go 1.27.
   Base64 switches and unsaved-changes draft state, nothing saved), 系统监控, API keys, and the
   new public `/api-key-usage` page — no failed requests, no error boundaries.
 
+## Post-merge fork feature (2026-12-19): channel-level max input tokens
+
+- Adds `MaxInputTokens` / `maxInputTokens` to channel settings, the symmetric counterpart of the
+  fork-only `MinInputTokens` (`86b2db24b`). Upstream has neither setting.
+- `candidates_min_tokens.go` was renamed to `candidates_input_tokens.go` and its selector to
+  `InputTokensSelector` / `WithInputTokensSelector` / `withinInputTokenBounds`; the call site is
+  the line after `WithAvailabilitySelector` in `select_candidates.go`. Both bounds are inclusive;
+  `MaxInputTokens` of `nil` or below 1 means no maximum. A request outside the bounds is dropped
+  from that channel before load balancing and fails with the invalid-model error when no channel
+  is left. The token count is `estimatePromptTokens`, a character estimate.
+- The frontend field lives in the rate-limit dialog's "路由策略" card. It refuses a maximum below
+  the minimum (`maxInputTokensBelowMin`) and a value below 1 (`maxInputTokensPositive`); the
+  server-side "below 1 means unset" rule only exists for API clients.
+- Anchors that must survive future merges: `MaxInputTokens`, `maxInputTokens`,
+  `WithInputTokensSelector`, `withinInputTokenBounds`,
+  `channels.dialogs.rateLimit.fields.maxInputTokens.*`,
+  `channels.dialogs.rateLimit.errors.maxInputTokensBelowMin`, and
+  `channels.dialogs.rateLimit.errors.maxInputTokensPositive`.
+
 # Fork-only feature inventory — merge of `remote/unstable` @ `f6c67f67` (23 upstream commits, 2026-12-12)
 
 ## This merge (2026-12-12): upstream highlights
@@ -402,6 +421,8 @@ Fork-only Go/TS files that must survive (spot list, full list via
 | Public mail token privacy bypass (94a8fdd53) | `WithSystemBypass` |
 | History kept after API-key deletion (d6f1d171a) | `SkipSoftDelete`, `apikeys.dialogs.delete.description` |
 | Channel-level per-user concurrency (ec98fd0c3) | `maxConcurrentPerUser`, `channelUserConcurrencyKey` |
+| Channel min input tokens (86b2db24b) | `MinInputTokens`, `minInputTokens`, `candidates_input_tokens.go` |
+| Channel max input tokens (2026-12-19) | `MaxInputTokens`, `maxInputTokens`, `WithInputTokensSelector` |
 | Execution reasoning effort (fork-only helpers in biz/request.go) | `executionReasoningEffort`, `transformerMetadataKeyOutputConfigEffort` |
 | Module path | `github.com/ldm2060/axonhub` (and absence of `github.com/looplj/axonhub`) |
 

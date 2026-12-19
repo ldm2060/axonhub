@@ -468,6 +468,9 @@ export const channelSettingsSchema = z.object({
   retryableStatusCodes: z.array(z.number().int().min(400).max(599)).optional().nullable(),
   retryableErrorPatterns: z.array(retryableErrorPatternSchema).optional().nullable(),
   minInputTokens: z.number().int().nonnegative().optional().nullable(),
+  // Tolerant on read: the server treats values below 1 as "no maximum" but does not
+  // clamp what an API client stores, and a strict bound would reject the whole channel.
+  maxInputTokens: z.number().int().optional().nullable(),
   // The server persists this as a plain int and does not clamp it, so reads must
   // tolerate any value an API client could have stored; the editor still bounds
   // user input. A strict upper bound here can reject a whole channel response.

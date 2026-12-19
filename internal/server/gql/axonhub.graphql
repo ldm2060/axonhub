@@ -258,6 +258,7 @@ type ChannelSettings {
   retryableStatusCodes: [Int!]
   retryableErrorPatterns: [RetryableErrorPattern!]
   minInputTokens: Int
+  maxInputTokens: Int
   maxSingleChannelRetries: Int
 
   responseTimeout: ChannelResponseTimeout
@@ -434,6 +435,7 @@ input ChannelSettingsInput {
   retryableStatusCodes: [Int!]
   retryableErrorPatterns: [RetryableErrorPatternInput!]
   minInputTokens: Int
+  maxInputTokens: Int
   maxSingleChannelRetries: Int
 
   responseTimeout: ChannelResponseTimeoutInput

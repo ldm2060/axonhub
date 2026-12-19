@@ -182,6 +182,7 @@ const CREATE_CHANNEL_MUTATION = `
           regex
         }
         minInputTokens
+        maxInputTokens
         maxSingleChannelRetries
         modelProtocols {
           model
@@ -330,6 +331,7 @@ const DUPLICATE_CHANNEL_MUTATION = `
           regex
         }
         minInputTokens
+        maxInputTokens
         maxSingleChannelRetries
         modelProtocols {
           model
@@ -478,6 +480,7 @@ const BULK_CREATE_CHANNELS_MUTATION = `
           regex
         }
         minInputTokens
+        maxInputTokens
         maxSingleChannelRetries
         modelProtocols {
           model
@@ -625,6 +628,7 @@ const CHANNEL_FIELDS_FRAGMENT = `
           regex
         }
         minInputTokens
+        maxInputTokens
         maxSingleChannelRetries
         modelProtocols {
           model
@@ -903,6 +907,7 @@ const BULK_IMPORT_CHANNELS_MUTATION = `
             regex
           }
           minInputTokens
+          maxInputTokens
           maxSingleChannelRetries
           modelProtocols {
             model
@@ -1172,6 +1177,7 @@ const BULK_UPDATE_CHANNEL_ORDERING_MUTATION = `
             regex
           }
           minInputTokens
+          maxInputTokens
           maxSingleChannelRetries
           modelProtocols {
             model
@@ -1544,6 +1550,7 @@ const CHANNEL_QUERY_FULL_NODE_SELECTION = `
               regex
             }
             minInputTokens
+            maxInputTokens
             maxSingleChannelRetries
             modelProtocols {
               model

@@ -27,6 +27,13 @@ const numericField = z
   .optional()
   .nullable();
 
+// The message doubles as the key the field renders, so it stays translated instead of
+// falling back to Zod's default (English) text.
+const positiveNumericField = z
+  .union([z.number().int().positive('maxInputTokensPositive'), z.literal('')])
+  .optional()
+  .nullable();
+
 const rateLimitFormSchema = z
   .object({
     rpm: numericField,
@@ -36,6 +43,7 @@ const rateLimitFormSchema = z
     queueSize: numericField,
     queueTimeoutMs: numericField,
     minInputTokens: numericField,
+    maxInputTokens: positiveNumericField,
   })
   .superRefine((values, ctx) => {
     const queueSize = values.queueSize;
@@ -50,6 +58,19 @@ const rateLimitFormSchema = z
         });
       }
     }
+
+    // A maximum below the minimum leaves no request that could use the channel.
+    if (
+      typeof values.minInputTokens === 'number' &&
+      typeof values.maxInputTokens === 'number' &&
+      values.maxInputTokens < values.minInputTokens
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['maxInputTokens'],
+        message: 'maxInputTokensBelowMin',
+      });
+    }
   });
 
 type RateLimitFormValues = z.infer<typeof rateLimitFormSchema>;
@@ -62,6 +83,7 @@ const emptyDefaults: RateLimitFormValues = {
   queueSize: '',
   queueTimeoutMs: '',
   minInputTokens: '',
+  maxInputTokens: '',
 };
 
 function valuesFromChannel(currentRow: Channel): RateLimitFormValues {
@@ -73,6 +95,7 @@ function valuesFromChannel(currentRow: Channel): RateLimitFormValues {
     queueSize: currentRow.settings?.rateLimit?.queueSize ?? '',
     queueTimeoutMs: currentRow.settings?.rateLimit?.queueTimeoutMs ?? '',
     minInputTokens: currentRow.settings?.minInputTokens ?? '',
+    maxInputTokens: currentRow.settings?.maxInputTokens ?? '',
   };
 }
 
@@ -129,6 +152,7 @@ export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Prop
       const nextSettings = mergeChannelSettingsForUpdate(currentRow.settings, {
         rateLimit: rateLimitValue,
         minInputTokens: normalize(values.minInputTokens),
+        maxInputTokens: normalize(values.maxInputTokens),
       });
 
       await updateChannel.mutateAsync({
@@ -282,6 +306,36 @@ export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Prop
                     'channels.dialogs.rateLimit.fields.minInputTokens.placeholder',
                     'channels.dialogs.rateLimit.fields.minInputTokens.description'
                   )}
+
+                  <FormField
+                    control={form.control}
+                    name='maxInputTokens'
+                    render={({ field, fieldState }) => (
+                      <FormItem>
+                        <FormLabel>{t('channels.dialogs.rateLimit.fields.maxInputTokens.label')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            min={1}
+                            placeholder={t('channels.dialogs.rateLimit.fields.maxInputTokens.placeholder')}
+                            value={field.value === '' || field.value == null ? '' : field.value}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              field.onChange(val === '' ? '' : parseInt(val, 10));
+                            }}
+                          />
+                        </FormControl>
+                        <FormDescription>{t('channels.dialogs.rateLimit.fields.maxInputTokens.description')}</FormDescription>
+                        {fieldState.error?.message === 'maxInputTokensBelowMin' ? (
+                          <p className='text-destructive text-sm'>{t('channels.dialogs.rateLimit.errors.maxInputTokensBelowMin')}</p>
+                        ) : fieldState.error?.message === 'maxInputTokensPositive' ? (
+                          <p className='text-destructive text-sm'>{t('channels.dialogs.rateLimit.errors.maxInputTokensPositive')}</p>
+                        ) : (
+                          <FormMessage />
+                        )}
+                      </FormItem>
+                    )}
+                  />
                 </form>
               </Form>
             </CardContent>
