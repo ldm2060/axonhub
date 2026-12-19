@@ -4,6 +4,7 @@ import { useMemo, useState, useEffect, useCallback, useRef, type ReactNode } fro
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowUp, ChevronDown, ChevronsDownUp, ChevronsUpDown, FileText, Layers, Search, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { hasDiscardedMedia } from '@/lib/discarded-media';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -119,6 +120,7 @@ const SKIP_PART_TYPES = new Set([
 ]);
 
 function ContentParts({ message, expandAll }: { message: ConversationMessage; expandAll: boolean }) {
+  const { t } = useTranslation();
   const parts = message.contentParts;
   if (!parts || parts.length === 0) return null;
 
@@ -132,6 +134,13 @@ function ContentParts({ message, expandAll }: { message: ConversationMessage; ex
           if (typeof p.type === 'string' && SKIP_PART_TYPES.has(p.type)) return null;
           if (p.type === 'text' && typeof p.text === 'string') {
             return <CollapseBlock key={i} text={p.text} expandAll={expandAll} />;
+          }
+          if (hasDiscardedMedia(p)) {
+            return (
+              <span key={i} className='text-muted-foreground text-xs'>
+                {t('common.media.base64Discarded')}
+              </span>
+            );
           }
           if (p.type === 'image_url' || p.type === 'image' || p.image_url) {
             const url = p.image_url?.url || p.url || '';

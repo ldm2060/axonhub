@@ -10,6 +10,7 @@
 //   .agents/rules/frontend-ui.md
 // 注意事项:
 //   /oauth/ 不能挂载本组件。挂载后会请求 PluginUIEntries，401 会把 OIDC 回调页带走。
+//   /api-key-usage 是无用户会话页面，不能挂载需要用户身份的 GraphQL 查询。
 import React from 'react';
 import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { IconArrowRightDashed, IconChevronRight, IconDeviceLaptop, IconMoon, IconSun } from '@tabler/icons-react';
@@ -144,6 +145,7 @@ export function CommandMenu() {
     currentPath.startsWith('/initialization') ||
     currentPath.startsWith('/forgot-password') ||
     currentPath.startsWith('/otp') ||
+    currentPath.startsWith('/api-key-usage') ||
     isAuthExchangePath(currentPath)
   ) {
     return null;

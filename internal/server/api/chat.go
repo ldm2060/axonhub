@@ -460,7 +460,7 @@ func (handlers *ChatCompletionHandlers) ChatCompletionWithRequest(c *gin.Context
 		c.Header("Access-Control-Allow-Origin", "*")
 
 		source := wrapAnthropicInputUsage(result.ChatCompletionStream, genericReq, newInputUsageCalibration(ctx, handlers.inputUsageCache, result.Route, started))
-		source = wrapSafeguardsStream(ctx, source, evaluator, abortUpstream)
+		source = wrapSafeguardsStream(ctx, source, evaluator, abortUpstream, result.ReleaseChannelAdmission)
 		stream := newUpstreamErrorStream(ctx, source, handlers.systemService())
 
 		if genericReq != nil && strings.HasSuffix(genericReq.Path, "/responses") {

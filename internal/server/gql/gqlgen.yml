@@ -312,12 +312,15 @@ models:
   StoragePolicy:
     model:
       - github.com/ldm2060/axonhub/internal/server/biz.StoragePolicy
+    fields:
+      requestBodyZstd:
+        resolver: true
   CleanupOption:
     model:
       - github.com/ldm2060/axonhub/internal/server/biz.CleanupOption
   UpdateStoragePolicyInput:
     model:
-      - github.com/ldm2060/axonhub/internal/server/biz.StoragePolicy
+      - github.com/ldm2060/axonhub/internal/server/biz.UpdateStoragePolicyInput
   CleanupOptionInput:
     model:
       - github.com/ldm2060/axonhub/internal/server/biz.CleanupOption

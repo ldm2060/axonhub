@@ -22,6 +22,7 @@ import { Route as errors403RouteImport } from './routes/(errors)/403'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
+import { Route as publicApiKeyUsageRouteImport } from './routes/(public)/api-key-usage'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedPermissionRouteImport } from './routes/_authenticated/permission'
@@ -135,6 +136,11 @@ const errors500Route = errors500RouteImport.update({
 const errors503Route = errors503RouteImport.update({
   id: '/(errors)/503',
   path: '/503',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const publicApiKeyUsageRoute = publicApiKeyUsageRouteImport.update({
+  id: '/(public)/api-key-usage',
+  path: '/api-key-usage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
@@ -447,6 +453,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/api-key-usage': typeof publicApiKeyUsageRoute
   '/permission': typeof AuthenticatedPermissionRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/requests/$requestId': typeof AuthenticatedRequestsRequestIdRoute
@@ -508,6 +515,7 @@ export interface FileRoutesByTo {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/api-key-usage': typeof publicApiKeyUsageRoute
   '/permission': typeof AuthenticatedPermissionRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/': typeof AuthenticatedIndexRoute
@@ -574,6 +582,7 @@ export interface FileRoutesById {
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
+  '/(public)/api-key-usage': typeof publicApiKeyUsageRoute
   '/_authenticated/permission': typeof AuthenticatedPermissionRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -641,6 +650,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/api-key-usage'
     | '/permission'
     | '/oauth/consent'
     | '/requests/$requestId'
@@ -702,6 +712,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/api-key-usage'
     | '/permission'
     | '/oauth/consent'
     | '/'
@@ -767,6 +778,7 @@ export interface FileRouteTypes {
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
+    | '/(public)/api-key-usage'
     | '/_authenticated/permission'
     | '/oauth/consent'
     | '/_authenticated/'
@@ -831,6 +843,7 @@ export interface RootRouteChildren {
   errors404Route: typeof errors404Route
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
+  publicApiKeyUsageRoute: typeof publicApiKeyUsageRoute
   OauthConsentRoute: typeof OauthConsentRoute
   OauthOidcIdpCallbackRoute: typeof OauthOidcIdpCallbackRoute
 }
@@ -926,6 +939,13 @@ declare module '@tanstack/react-router' {
       path: '/503'
       fullPath: '/503'
       preLoaderRoute: typeof errors503RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(public)/api-key-usage': {
+      id: '/(public)/api-key-usage'
+      path: '/api-key-usage'
+      fullPath: '/api-key-usage'
+      preLoaderRoute: typeof publicApiKeyUsageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/': {
@@ -1439,6 +1459,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors404Route: errors404Route,
   errors500Route: errors500Route,
   errors503Route: errors503Route,
+  publicApiKeyUsageRoute: publicApiKeyUsageRoute,
   OauthConsentRoute: OauthConsentRoute,
   OauthOidcIdpCallbackRoute: OauthOidcIdpCallbackRoute,
 }

@@ -292,7 +292,7 @@ func convertLLMMessageToGeminiContent(msg *llm.Message) *Content {
 		for _, part := range msg.Content.MultipleContent {
 			switch part.Type {
 			case "text":
-				if part.Text != nil {
+				if part.Text != nil && *part.Text != "" {
 					p := &Part{Text: *part.Text}
 					parts = append(parts, p)
 					lastPart = p

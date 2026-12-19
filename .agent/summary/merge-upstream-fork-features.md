@@ -1,3 +1,98 @@
+# Fork-only feature inventory — merge of `remote/unstable` @ `6fa3978f9` (30 upstream commits, 2026-12-19)
+
+## This merge (2026-12-19): upstream highlights
+
+Gemini Interactions API (#2839), discarding embedded Base64 media from saved requests
+(#3237), opt-in Zstd compression of unique request body chunks (#3235), API-key self-service
+usage with time ranges and usage charts (#3210/#3229), Codex credit balance in provider
+quotas (#3239), channel limiter release deferred until request completion (#3223),
+password-manager-safe channel form fields (#3217), Responses reasoning deltas without waiting
+for signatures (#3225), dot-star override paths for array deletes (#3238), day-card cost
+grouping (#3218), startup error printing (#3236), and dependency bumps (Go 1.27.5).
+
+## This merge (2026-12-19): decisions log
+
+- **Hazard 2:** upstream added no SQL migration and no version-gated `DataMigrator`. The only
+  schema change is the generated Atlas schema adding `request_body_chunks.encoding`
+  (int16, default 0 = raw bytes, so existing rows stay valid), applied at boot. No rename;
+  `internal/build/VERSION` stays `v0.2.49` until the release bump (next: `v0.2.50`).
+  Upstream's ancient `datamigrate/v0.3.0.go` and `v0.4.0.go` were already in the merge base —
+  a long-standing track difference, not a gap from this merge.
+- **Modules:** all four `go.mod` files rebuilt from upstream's baseline with the fork module
+  paths, the renamed afero modules plus their `replace` mirrors, and `go mod tidy` restoring
+  the fork's direct requires (`gorilla/websocket`, `oliveagle/jsonpath`, `x/sys`). 29
+  upstream-new Go files carried the `looplj` path; tidy on an unmapped tree "resolves" them by
+  adding the upstream module as a dependency — rewrite paths **before** the first tidy.
+  `frontend/pnpm-lock.yaml` was reconciled from the fork's lockfile (keeps
+  `@lobehub/icons@5.23.1`, `@types/hast`); `package.json` keeps the fork's build/lint/typecheck/
+  bundle scripts.
+- **RequestExecution policy (Hazard 1/4):** the auto-merge left two `Policy()` methods — the
+  fork's owner-first rule set (`fff33b9ae`) and upstream's `return Request{}.Policy()`
+  (`6d0373d7e`). Kept upstream's delegation: the fork's `Request` policy already leads with
+  `OwnerRule()` and uses the project-scoped API-key rule, so the fork's broader duplicate
+  (`APIKeyScopeQueryRule`) was deleted. This is the one anchor-count change
+  (`OwnerRule` 32 → 31 files).
+- **conf.go:** fork's `Avatar` and `QuotaChannelBinding` kept alongside upstream's
+  `RequestBodyZstd`.
+- **chat.go:** upstream's `result.ReleaseChannelAdmission` argument layered onto the fork's
+  `handlers.systemService()` helper and nil guard.
+- **request.go:** both sides additive — the fork's reasoning-effort helpers
+  (`requestReasoningEffort`, `executionReasoningEffort`, `reasoningEffortFromJSON`) kept beside
+  upstream's `requestBodyForStorage`.
+- **inbound_stream.go:** taken from upstream whole; the fork's only deltas were the module path
+  and one blank line.
+- **gqlgen two-pass bootstrap:** HEAD's `system.resolvers.go` loads against ours'
+  `generated.go`; pass 1 rewrote the existing resolver's signature before its validation
+  failed on the stale body, pass 2 with the merged resolver validated. `UpdateStoragePolicyInput`
+  now maps to `biz.UpdateStoragePolicyInput`; `StoragePolicy` gains the `requestBodyZstd`
+  resolver; the fork's runtime-monitor resolvers are untouched.
+- **quota-badges.tsx:** the fork's extraction of `PeriodQuotaEstimate` into
+  `quota-window-display` kept; upstream's new `CodexCreditBalance` added.
+- **channels-action-dialog.tsx:** the fork's `!isKimiCodeType` base-URL block kept with
+  upstream's #3217 attributes (`type='url'`, `data-bwignore`, `data-1p-ignore`,
+  `data-lpignore`, `noValidate`).
+- **storage-policy-settings.tsx:** upstream's rework taken whole — the fork's deltas were
+  formatting, line endings and an unused helper that upstream now uses.
+- **Traces:** upstream's discarded-media guards; `providers.json` from upstream (the fork's
+  deltas were prettier only).
+- **Locales:** three-way key-level merge (`.agent/tmp/merge_locale.py` pattern: upstream order,
+  fork-only keys appended, fork value wins on a real conflict). `apikeys.json` keeps the fork's
+  delete-dialog copy ("history is kept") beside upstream's `apiKeyUsage.*`.
+- **request-conversation.ts:** upstream's new `gemini/interactions` branch now always assigns
+  `tools`; the fork keeps the unassigned declaration that its lint config requires.
+- **interactions.go:** uses the fork's `StreamWriter` contract (`WriteSSEStreamWithOptions`).
+  Upstream-new tests pass `nil` PoolingGate and the fork's reasoning-effort argument.
+- **Upstream-new `llm` files under the fork's stricter lint config:** `golangci-lint fmt`
+  first (gofumpt wants blank lines between declarations and grouped `var` blocks), then eight
+  findings hand-fixed in `llm/transformer/interactions` — `//nolint:maintidx` on `toWire` and
+  `TransformRequest` (the `aisdk` precedent), `errors.AsType`, range-over-int, `maps.Copy`.
+  Never `go fix`, which rewrites the whole repo.
+- **Fork adaptations confirmed unchanged:** nav removals, privileged-only project tab,
+  `/admin/runtime` item, `system-tabs.ts` lazy boundary, Dockerfile `--outDir /build/dist`,
+  plugin parity (`1.0.0-beta10` is already ahead of upstream's `v1.0.0-beta9`), workflow diffs
+  limited to the Go 1.27.5 bump.
+
+## Post-resolution verification (2026-12-19)
+
+- Fork anchors rechecked: every anchor in the table below resolves in the merged tree, plus the
+  newer `maxConcurrentPerUser`, `channelUserConcurrencyKey`, `SkipSoftDelete`, and
+  `transformerMetadataKeyOutputConfigEffort`.
+- Go: all four modules build and vet; `golangci-lint` passes in all four (the root run needs
+  more than the 10-minute timeout on this machine — `0 issues` plus `Timeout exceeded` is not a
+  pass); root and `llm` test suites pass (52 packages each), as do the desktop module's tests. `TestWebSocketExecutorKeepaliveProbeEvictsDeadPooledConn` failed
+  once while three heavy jobs ran concurrently and passed in isolation and on a full re-run —
+  load-only, the keepalive executor is untouched by this merge.
+- Frontend: lint, `format:check`, `typecheck`, 641 unit tests (2 skipped), build, and bundle
+  budgets pass.
+- Upgrade path: the previous binary booted on a copy of the real database (`v0.2.48`); the
+  merged binary added `encoding` and moved `system_version` to `v0.2.49` with no errors, then
+  upgraded the live database in place.
+- Browser (live instance, 8090): dashboard, channels list, channel edit dialog (#3217 attributes
+  and the fork's "单渠道重试" switch), rate-limit dialog ("单用户最大并发数"), grouped models,
+  request detail with a rendered cURL command, usage monitor, storage policy (new Zstd /
+  Base64 switches and unsaved-changes draft state, nothing saved), 系统监控, API keys, and the
+  new public `/api-key-usage` page — no failed requests, no error boundaries.
+
 # Fork-only feature inventory — merge of `remote/unstable` @ `f6c67f67` (23 upstream commits, 2026-12-12)
 
 ## This merge (2026-12-12): upstream highlights
@@ -305,6 +400,9 @@ Fork-only Go/TS files that must survive (spot list, full list via
 | manage_own_channels edit-own (21439cc28) | `manage_own_channels` |
 | Desktop updater key gating (47628fa78) | `desktop-release.yml` updater signing |
 | Public mail token privacy bypass (94a8fdd53) | `WithSystemBypass` |
+| History kept after API-key deletion (d6f1d171a) | `SkipSoftDelete`, `apikeys.dialogs.delete.description` |
+| Channel-level per-user concurrency (ec98fd0c3) | `maxConcurrentPerUser`, `channelUserConcurrencyKey` |
+| Execution reasoning effort (fork-only helpers in biz/request.go) | `executionReasoningEffort`, `transformerMetadataKeyOutputConfigEffort` |
 | Module path | `github.com/ldm2060/axonhub` (and absence of `github.com/looplj/axonhub`) |
 
 ## Post-resolution anchor verification (merge of 2026-11-21, `c2826aa42`)

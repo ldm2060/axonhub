@@ -39,6 +39,7 @@ type Config struct {
 	ProviderQuota       providerQuotaConfig       `conf:"provider_quota" yaml:"provider_quota" json:"provider_quota"`
 	QuotaChannelBinding QuotaChannelBindingConfig `conf:"quota_channel_binding" yaml:"quota_channel_binding" json:"quota_channel_binding"`
 	OIDC                biz.OIDCConfig            `conf:"oidc" yaml:"oidc" json:"oidc"`
+	RequestBodyZstd     bool                      `name:"request_body_zstd" conf:"request_body_zstd" yaml:"request_body_zstd" json:"request_body_zstd"`
 	DisableSSLVerify    bool                      `name:"disable_ssl_verify" yaml:"-" json:"-"`
 	AllowNoAuth         bool                      `name:"allow_no_auth" yaml:"-" json:"-"`
 	APIKeyPrefix        string                    `name:"api_key_prefix" yaml:"-" json:"-"`
@@ -320,6 +321,7 @@ func setDefaults(v *viper.Viper) {
 
 	v.SetDefault("server.debug", false)
 	v.SetDefault("server.disable_ssl_verify", false)
+	v.SetDefault("request_body_zstd", false)
 
 	// Max multipart memory for file uploads (backup restore, etc.)
 	// Default: 32M (matching Gin's default). Supports K/M/G suffixes, e.g. "512M", "1G".

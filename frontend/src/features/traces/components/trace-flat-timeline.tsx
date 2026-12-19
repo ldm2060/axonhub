@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, ChevronRight, Workflow, ChevronsDownUp, ExternalLink, Filter } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { appPath } from '@/lib/app-path';
+import { isDiscardedMedia } from '@/lib/discarded-media';
 import { buildGUID, cn } from '@/lib/utils';
 import { formatNumber } from '@/utils/format-number';
 import { Badge } from '@/components/ui/badge';
@@ -396,8 +397,10 @@ function SpanRow({ span, totalDuration, segmentSequentialOffset, onSelectSpan, s
         </div>
 
         <div className='flex min-w-0 flex-1 items-center gap-3'>
-          {imageUrl && <img src={imageUrl} alt='' className='h-8 w-8 flex-shrink-0 rounded border object-cover' />}
-          {!imageUrl && videoUrl && (
+          {imageUrl && !isDiscardedMedia(imageUrl) && (
+            <img src={imageUrl} alt='' className='h-8 w-8 flex-shrink-0 rounded border object-cover' />
+          )}
+          {!imageUrl && videoUrl && !isDiscardedMedia(videoUrl) && (
             <video src={videoUrl} className='h-8 w-8 flex-shrink-0 rounded border object-cover' muted preload='metadata' />
           )}
           <span className='truncate text-sm font-medium'>{spanDisplay?.primary || span.name}</span>
