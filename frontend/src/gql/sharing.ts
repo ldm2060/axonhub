@@ -61,6 +61,8 @@ export function useShareChannel() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['channels'] });
       queryClient.invalidateQueries({ queryKey: ['mySharedChannels'] });
+      queryClient.invalidateQueries({ queryKey: ['provider-quotas'] });
+      queryClient.invalidateQueries({ queryKey: ['usageMonitorChannels'] });
       toast.success(t('share.messages.shareSuccess'));
     },
     onError: (error) => {
@@ -90,6 +92,8 @@ export function useUnshareChannel() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['channels'] });
       queryClient.invalidateQueries({ queryKey: ['mySharedChannels'] });
+      queryClient.invalidateQueries({ queryKey: ['provider-quotas'] });
+      queryClient.invalidateQueries({ queryKey: ['usageMonitorChannels'] });
       toast.success(t('share.messages.unshareSuccess'));
     },
     onError: (error) => {
@@ -252,6 +256,12 @@ export function useReviewPublishRequest() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['publishRequests'] });
       queryClient.invalidateQueries({ queryKey: ['pendingPublishRequests'] });
+      if (variables.action === 'approve') {
+        queryClient.invalidateQueries({ queryKey: ['channels'] });
+        queryClient.invalidateQueries({ queryKey: ['mySharedChannels'] });
+        queryClient.invalidateQueries({ queryKey: ['provider-quotas'] });
+        queryClient.invalidateQueries({ queryKey: ['usageMonitorChannels'] });
+      }
       const key = variables.action === 'approve' ? 'approveSuccess' : 'rejectSuccess';
       toast.success(t(`publishRequests.messages.${key}`));
     },

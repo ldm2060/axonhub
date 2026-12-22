@@ -81,10 +81,8 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
 
         {/* 右侧控件 */}
         <div className='flex items-center gap-2 pr-6'>
-          {/* Quota Badges - only visible to users with channel read permission */}
-          <PermissionGuard requiredSystemScope='read_channels'>
-            <QuotaBadges onRefresh={handleRefresh} isRefreshing={isRefreshing} />
-          </PermissionGuard>
+          {/* Quota Badges - the server returns only quotas for channels the caller may use. */}
+          <QuotaBadges onRefresh={handleRefresh} isRefreshing={isRefreshing} />
 
           <PluginHeaderActions isMobile={isMobile} />
 

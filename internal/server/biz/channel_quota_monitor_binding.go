@@ -353,6 +353,35 @@ func (svc *UsageMonitorService) ListUsageMonitorBindingSummaries(
 // Internal helpers
 // ---------------------------------------------------------------------------
 
+// monitorBindingChannelIDs returns the active channels bound to each monitor
+// through ChannelUsageMonitorBinding. The binding table is authoritative when
+// present; the legacy UsageMonitorChannel.channel_id is only a fallback.
+func (svc *UsageMonitorService) monitorBindingChannelIDs(ctx context.Context, monitorIDs []int) (map[int][]int, error) {
+	result := make(map[int][]int)
+	if len(monitorIDs) == 0 {
+		return result, nil
+	}
+
+	bindings, err := svc.entFromContext(ctx).ChannelUsageMonitorBinding.Query().
+		Where(
+			channelusagemonitorbinding.DeletedAtEQ(0),
+			channelusagemonitorbinding.UsageMonitorChannelIDIn(monitorIDs...),
+		).
+		Select(
+			channelusagemonitorbinding.FieldChannelID,
+			channelusagemonitorbinding.FieldUsageMonitorChannelID,
+		).
+		All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query channel quota monitor bindings: %w", err)
+	}
+
+	for _, binding := range bindings {
+		result[binding.UsageMonitorChannelID] = append(result[binding.UsageMonitorChannelID], binding.ChannelID)
+	}
+	return result, nil
+}
+
 // hasActiveBindingsForMonitor returns true if at least one active (non-soft-deleted)
 // ChannelUsageMonitorBinding row exists for the given monitor ID. Used by pollChannel
 // to decide whether the legacy direct-channel evaluation can be skipped in favor of

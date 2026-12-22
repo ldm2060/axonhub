@@ -41,10 +41,11 @@ import (
 	"github.com/ldm2060/axonhub/internal/server/biz"
 )
 
-const quotaOwnershipGraphQLQuery = `{"query":"query { queryChannels(input: {where: {statusIn: [enabled]}}) { edges { node { id disabledAPIKeys { key errorCode reason quotaDisabled } providerQuotaStatus { status quotaData } } } } }"}`
+const quotaOwnershipGraphQLQuery = `{"query":"query { queryChannels(input: {where: {statusIn: [enabled]}}) { edges { node { id name disabledAPIKeys { key errorCode reason quotaDisabled } providerQuotaStatus { status quotaData } } } } }"}`
 
 type quotaOwnershipGraphQLNode struct {
 	ID              string `json:"id"`
+	Name            string `json:"name"`
 	DisabledAPIKeys []struct {
 		Key           string `json:"key"`
 		ErrorCode     int    `json:"errorCode"`
@@ -173,6 +174,69 @@ func TestDisabledAPIKeyQuotaOwnershipGraphQL(t *testing.T) {
 	require.NotContains(t, serialized, configuredKey, "the quota payload never carries a configured key")
 	require.NotContains(t, serialized, "Authorization")
 	require.Contains(t, serialized, "1111")
+}
+
+func TestProviderQuotaGraphQL_PublishedChannelVisibleWithoutReadChannelsScope(t *testing.T) {
+	client := enttest.NewEntClient(t, "sqlite3", "file:ent?mode=memory&_fk=1")
+	defer client.Close()
+
+	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
+	owner := newQuotaOwnershipTestUser(t, ctx, client, false, nil)
+	viewer := newQuotaOwnershipTestUser(t, ctx, client, false, nil)
+
+	createChannel := func(name string, visibility channel.Visibility) *ent.Channel {
+		ch, err := client.Channel.Create().
+			SetName(name).
+			SetType(channel.TypeMinimax).
+			SetBaseURL("https://api.minimax.io/v1").
+			SetCredentials(objects.ChannelCredentials{APIKey: "test-key"}).
+			SetSupportedModels([]string{"test-model"}).
+			SetDefaultTestModel("test-model").
+			SetStatus(channel.StatusEnabled).
+			SetOwnerID(owner.ID).
+			SetVisibility(visibility).
+			Save(ctx)
+		require.NoError(t, err)
+
+		_, err = client.ProviderQuotaStatus.Create().
+			SetChannelID(ch.ID).
+			SetProviderType(providerquotastatus.ProviderTypeMinimax).
+			SetStatus(providerquotastatus.StatusAvailable).
+			SetReady(true).
+			SetNextCheckAt(time.Now().Add(time.Hour)).
+			SetQuotaData(map[string]any{
+				"_limits": []map[string]any{{
+					"type":       "token",
+					"status":     "available",
+					"usageRatio": 0.25,
+					"ready":      true,
+					"window":     "5h",
+				}},
+			}).
+			Save(ctx)
+		require.NoError(t, err)
+		return ch
+	}
+
+	published := createChannel("Published Quota", channel.VisibilityPublished)
+	createChannel("Private Quota", channel.VisibilityPrivate)
+
+	resolver := &Resolver{
+		channelService: biz.NewChannelServiceForTest(client),
+		systemService: biz.NewSystemService(biz.SystemServiceParams{
+			Ent:         client,
+			CacheConfig: xcache.Config{Mode: xcache.ModeMemory},
+		}),
+	}
+
+	queryCtx := contexts.WithUser(ent.NewContext(t.Context(), client), viewer)
+	_, node := runQuotaOwnershipQuery(t, queryCtx, resolver)
+	require.NotNil(t, node)
+	guid, err := objects.ParseGUID(node.ID)
+	require.NoError(t, err)
+	require.Equal(t, published.ID, guid.ID)
+	require.Equal(t, "Published Quota", node.Name)
+	require.NotNil(t, node.ProviderQuotaStatus)
 }
 
 // newQuotaOwnershipTestUser creates a caller that either owns everything or holds

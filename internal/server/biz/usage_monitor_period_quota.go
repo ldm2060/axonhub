@@ -77,9 +77,21 @@ func (svc *UsageMonitorService) fillMonitorPeriodQuotaEstimates(
 }
 
 // monitorCostChannelIDs returns the AxonHub channels whose usage logs price
-// the monitor's quota windows: the bound channel when one exists, otherwise
-// every enabled channel that maps onto the monitor's provider type.
+// the monitor's quota windows. Active ChannelUsageMonitorBinding rows are
+// authoritative when present; otherwise the legacy direct channel_id is used,
+// and finally every enabled channel that maps onto the monitor's provider type.
 func (svc *UsageMonitorService) monitorCostChannelIDs(ctx context.Context, monitor *ent.UsageMonitorChannel) []int {
+	bindings, err := svc.monitorBindingChannelIDs(ctx, []int{monitor.ID})
+	if err != nil {
+		log.Warn(ctx, "Failed to query channel bindings for monitor quota cost attribution",
+			log.Int("monitor_id", monitor.ID),
+			log.Cause(err))
+		return nil
+	}
+	if boundIDs, ok := bindings[monitor.ID]; ok {
+		return boundIDs
+	}
+
 	if monitor.ChannelID != nil {
 		return []int{*monitor.ChannelID}
 	}

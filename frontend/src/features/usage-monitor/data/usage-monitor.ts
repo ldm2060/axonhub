@@ -355,7 +355,8 @@ export function useUsageMonitorChannels() {
       }>(USAGE_MONITOR_CHANNELS_QUERY);
       return (data.usageMonitorChannelsList ?? []).map((raw: any) => normalizeChannel(raw));
     },
-    refetchInterval: false,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });
 }
 

@@ -122,6 +122,26 @@ func TestUsageMonitorService_ListChannelsFiltersMonitorsByChannelAccess(t *testi
 	customOwn := createMonitor("Custom Own", viewer, nil, "")
 	customOther := createMonitor("Custom Other", owner, nil, "")
 
+	// Newer channels bind monitors through ChannelUsageMonitorBinding while the
+	// monitor itself keeps channel_id NULL. These rows must still attribute the
+	// monitor to the bound channel for visibility and cost estimation.
+	bindingOnlyShared := createMonitor("Binding Only Shared", owner, nil, "")
+	bindingOnlyPrivate := createMonitor("Binding Only Private", owner, nil, usagemonitorchannel.ProviderTypeClaudecode)
+	bindingOnlyPublished := createMonitor("Binding Only Published", owner, nil, "")
+	createBinding := func(monitor *ent.UsageMonitorChannel, ch *ent.Channel) {
+		_, err := client.ChannelUsageMonitorBinding.Create().
+			SetChannelID(ch.ID).
+			SetUsageMonitorChannelID(monitor.ID).
+			SetEnabled(true).
+			SetTriggerStatuses([]string{"exhausted"}).
+			SetConditions([]objects.QuotaMonitorBindingCondition{}).
+			Save(baseCtx)
+		require.NoError(t, err)
+	}
+	createBinding(bindingOnlyShared, shared)
+	createBinding(bindingOnlyPrivate, private)
+	createBinding(bindingOnlyPublished, published)
+
 	svc := newVisibilityTestService(t, client)
 
 	t.Run("viewer sees monitors of channels they may use", func(t *testing.T) {
@@ -129,7 +149,10 @@ func TestUsageMonitorService_ListChannelsFiltersMonitorsByChannelAccess(t *testi
 
 		require.NoError(t, err)
 		assert.Equal(t,
-			[]int{poolMonitor.ID, boundShared.ID, boundPublished.ID, providerTypeMonitor.ID, customOwn.ID},
+			[]int{
+				poolMonitor.ID, boundShared.ID, boundPublished.ID, providerTypeMonitor.ID, customOwn.ID,
+				bindingOnlyShared.ID, bindingOnlyPublished.ID,
+			},
 			monitorIDs(monitors))
 	})
 
@@ -138,7 +161,7 @@ func TestUsageMonitorService_ListChannelsFiltersMonitorsByChannelAccess(t *testi
 
 		require.NoError(t, err)
 		assert.Equal(t,
-			[]int{boundPublished.ID, providerTypeMonitor.ID, strangerProviderTypeMonitor.ID},
+			[]int{boundPublished.ID, providerTypeMonitor.ID, strangerProviderTypeMonitor.ID, bindingOnlyPublished.ID},
 			monitorIDs(monitors))
 	})
 
@@ -150,15 +173,21 @@ func TestUsageMonitorService_ListChannelsFiltersMonitorsByChannelAccess(t *testi
 			[]int{
 				poolMonitor.ID, boundShared.ID, boundPrivate.ID, boundPublished.ID,
 				providerTypeMonitor.ID, strangerProviderTypeMonitor.ID, customOwn.ID, customOther.ID,
+				bindingOnlyShared.ID, bindingOnlyPrivate.ID, bindingOnlyPublished.ID,
 			},
 			monitorIDs(monitors))
+	})
+
+	t.Run("binding rows are authoritative for cost attribution", func(t *testing.T) {
+		assert.Equal(t, []int{private.ID}, svc.monitorCostChannelIDs(baseCtx, bindingOnlyPrivate))
+		assert.Equal(t, []int{published.ID}, svc.monitorCostChannelIDs(baseCtx, bindingOnlyPublished))
 	})
 
 	t.Run("a request without a principal is unrestricted", func(t *testing.T) {
 		monitors, err := svc.ListChannels(baseCtx)
 
 		require.NoError(t, err)
-		assert.Len(t, monitors, 8)
+		assert.Len(t, monitors, 11)
 	})
 }
 

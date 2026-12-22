@@ -49,4 +49,22 @@
 - `golangci-lint run`（root 与 llm）0 issues。
 - 新增 `TestUsageMonitorService_ListChannelsFiltersMonitorsByChannelAccess`：
   共享渠道绑定 / 私有渠道绑定 / 公开渠道绑定 / 同 providerType 模板 /
-  拼车监控 / 自定义监控 / 作者自有但候选渠道不可用 / 系统 Owner / 无主体，共 8 个监控 × 4 类主体。
+  拼车监控 / 自定义监控 / 作者自有但候选渠道不可用 / 系统 Owner / 无主体，共 8 个监控 × 4 类主体；
+  2026-12-22 起另覆盖 3 个仅通过 `ChannelUsageMonitorBinding` 归属的监控。
+
+## 2026-12-22 修正：公开渠道配额可见性
+
+实际失效点是监控归属：渠道可以通过 `ChannelUsageMonitorBinding` 绑定监控，但监控自身的
+`channel_id` 仍为 `NULL`。可见性过滤和周期额度归因都只认旧 `channel_id` / 同
+`providerType` 渠道，导致这种监控无法归因到公开或共享渠道；同 `providerType` 回退还可能
+把私有绑定错误放宽到公开渠道。
+
+- 有效 `ChannelUsageMonitorBinding` 行成为第一归因来源；没有绑定行时才回退旧 `channel_id`，
+  最后才按同 `providerType` 启用渠道归因。
+- 显式绑定存在时以绑定渠道为准，不再被同 `providerType` 的其它渠道放宽。
+- 可见性过滤和周期额度归因共用同一绑定查询，绑定渠道即使禁用也参与可见性判断。
+- 配额入口的全局 `read_channels` guard 也一并移除；公开/自己的渠道由服务端 visibility
+  规则返回，自定义监控由上述访问规则过滤。
+- 自定义监控列表每 60 秒刷新，分享、取消分享和发布审核通过时主动失效配额查询。
+- 回归测试覆盖：仅通过绑定表归属的公开/共享/私有监控、绑定对同 providerType 回退的约束，
+  以及周期额度归因。

@@ -215,6 +215,24 @@ test('channels table translates the daily free energy window', () => {
   );
 });
 
+test('quota badges are not hidden from users who can access public channels', () => {
+  const header = read('components/layout/app-header.tsx');
+
+  assert.match(header, /<QuotaBadges\b/);
+  assert.doesNotMatch(
+    header,
+    /<PermissionGuard\s+requiredSystemScope=['"]read_channels['"]>\s*<QuotaBadges\b/,
+    'the server already filters quotas by channel access; a global read_channels gate hides public-channel quotas'
+  );
+});
+
+test('usage monitor visibility refreshes without a manual popover refresh', () => {
+  const source = read('features/usage-monitor/data/usage-monitor.ts');
+
+  assert.match(source, /refetchInterval:\s*60_000/);
+  assert.match(source, /refetchIntervalInBackground:\s*false/);
+});
+
 // --- Mode-aware quota badges (quota routing) ---
 
 // Extract the pure mode helpers from quota-badges.tsx without loading React.
