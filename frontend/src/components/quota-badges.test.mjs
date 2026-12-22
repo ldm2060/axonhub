@@ -850,6 +850,18 @@ test('mode badge labels are locale-complete and legacy enforcement keys are gone
     assert.deepEqual(legacy, [], `${name}/system.json still has legacy quota status keys`);
   }
 });
+test('monitor period estimates require an explicit attribution channel', () => {
+  const source = read('components/quota-badges.tsx');
+  const start = source.indexOf('function monitorQuotaLimits(');
+  const end = source.indexOf('function MonitorQuotaRow(', start);
+
+  assert.ok(start !== -1 && end > start, 'monitor quota-limit normalization must exist');
+  const block = source.slice(start, end);
+  assert.match(block, /if \(monitor\.channelID\) return limits/);
+  assert.match(block, /delete next\.periodCost/);
+  assert.match(block, /delete next\.periodQuota/);
+});
+
 test('Synthetic badge lists the hourly search quota without gating', () => {
   const source = read('components/quota-badges.tsx');
   const start = source.indexOf("{isOpenaiType(channel.type) && channel.providerType === 'synthetic' &&");

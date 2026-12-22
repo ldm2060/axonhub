@@ -3252,6 +3252,20 @@ function PoolQuotaRow({ pool }: { pool: MyPoolQuota }) {
   );
 }
 
+function monitorQuotaLimits(monitor: MonitorQuotaEntry): ProviderQuotaLimit[] {
+  const limits = parseQuotaLimits({ _limits: (monitor.quotaLimits as { items?: unknown } | null)?.items });
+  if (monitor.channelID) return limits;
+
+  // Older polls may have persisted log-derived estimates before attribution was
+  // required. Never render those stale figures without an explicit channel.
+  return limits.map((limit) => {
+    const next = { ...limit };
+    delete next.periodCost;
+    delete next.periodQuota;
+    return next;
+  });
+}
+
 function MonitorQuotaRow({ monitor }: { monitor: MonitorQuotaEntry }) {
   const { t } = useTranslation();
   const statusColor =
@@ -3261,8 +3275,9 @@ function MonitorQuotaRow({ monitor }: { monitor: MonitorQuotaEntry }) {
   const BatteryIcon = getBatteryIcon(batteryLevel);
 
   // The backend persists derived limits with the same shape the built-in
-  // checkers store under quota_data._limits, so reuse that parser.
-  const limits = parseQuotaLimits({ _limits: (monitor.quotaLimits as { items?: unknown } | null)?.items });
+  // checkers store under quota_data._limits, so reuse that parser. Period
+  // estimates are stripped unless the monitor has an attribution channel.
+  const limits = monitorQuotaLimits(monitor);
 
   return (
     <div className='space-y-3 border-b py-3 first:pt-1 last:border-0 last:pb-1'>

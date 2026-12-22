@@ -721,8 +721,8 @@ export function AddChannelDialog() {
                   </div>
 
                   {/* Period quota estimate config: window-only mode, the
-                      template keeps its own ratios; attribution defaults to
-                      same-provider channels, or the bound channel below. */}
+                      template keeps its own ratios; an explicit attribution
+                      channel is required before an estimate is shown. */}
                   <EstimateConfigSection
                     displayFields={displayFields}
                     variables={variables}

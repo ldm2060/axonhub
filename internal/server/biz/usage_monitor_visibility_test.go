@@ -179,10 +179,12 @@ func TestUsageMonitorService_ListChannelsFiltersMonitorsByChannelAccess(t *testi
 			monitorIDs(monitors))
 	})
 
-	t.Run("channel bindings affect visibility but not estimate attribution", func(t *testing.T) {
-		assert.Empty(t, svc.monitorCostChannelIDs(baseCtx, bindingOnlyShared))
-		assert.Empty(t, svc.monitorCostChannelIDs(baseCtx, bindingOnlyPublished))
-		assert.Equal(t, []int{published.ID}, svc.monitorCostChannelIDs(baseCtx, boundPublished))
+	t.Run("period estimates require an explicit attribution channel", func(t *testing.T) {
+		assert.Empty(t, svc.monitorCostChannelIDs(bindingOnlyShared))
+		assert.Empty(t, svc.monitorCostChannelIDs(bindingOnlyPrivate))
+		assert.Empty(t, svc.monitorCostChannelIDs(bindingOnlyPublished))
+		assert.Empty(t, svc.monitorCostChannelIDs(providerTypeMonitor))
+		assert.Equal(t, []int{published.ID}, svc.monitorCostChannelIDs(boundPublished))
 	})
 
 	t.Run("a request without a principal is unrestricted", func(t *testing.T) {

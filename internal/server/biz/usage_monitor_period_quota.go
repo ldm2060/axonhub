@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/ldm2060/axonhub/internal/ent"
-	"github.com/ldm2060/axonhub/internal/ent/channel"
 	"github.com/ldm2060/axonhub/internal/log"
 	"github.com/ldm2060/axonhub/internal/server/biz/provider_quota"
 )
@@ -17,14 +16,11 @@ import (
 // ProviderQuotaService.fillPeriodQuotas so monitor-derived quota data carries
 // the same periodCost/periodQuota estimates the built-in checkers produce.
 //
-// Cost attribution works for template monitors, not just channel-bound ones:
-// the estimate attribution channel is priced directly when present, otherwise
-// every enabled channel of the monitor's provider type contributes (a template
-// monitor describes that provider's account-level quota, which is the pool those
-// channels draw from). ChannelUsageMonitorBinding controls channel quota
-// readiness and visibility; it must not silently become estimate attribution.
-// Monitors of providers with no AxonHub channels have no usage to aggregate and
-// keep their limits without an estimate. Any aggregation failure is logged and
+// Cost attribution requires the monitor's explicit estimate attribution
+// channel. ChannelUsageMonitorBinding controls channel quota readiness and
+// visibility; providerType is metadata for template visibility. Neither may
+// silently become cost attribution. Without channel_id the monitor keeps its
+// limits without a period estimate. Any aggregation failure is logged and
 // skipped so the poll still succeeds.
 // limitMaps is mutated in place and must be index-aligned with limits (the
 // caller builds them from the same slice).
@@ -39,7 +35,7 @@ func (svc *UsageMonitorService) fillMonitorPeriodQuotaEstimates(
 		return
 	}
 
-	channelIDs := svc.monitorCostChannelIDs(ctx, monitor)
+	channelIDs := svc.monitorCostChannelIDs(monitor)
 	if len(channelIDs) == 0 {
 		return
 	}
@@ -78,38 +74,12 @@ func (svc *UsageMonitorService) fillMonitorPeriodQuotaEstimates(
 	}
 }
 
-// monitorCostChannelIDs returns the AxonHub channels whose usage logs price
-// the monitor's quota windows. The estimate attribution channel is the
-// monitor's channel_id; ChannelUsageMonitorBinding is deliberately ignored.
-// Template monitors without channel_id fall back to every enabled channel that
-// maps onto the monitor's provider type.
-func (svc *UsageMonitorService) monitorCostChannelIDs(ctx context.Context, monitor *ent.UsageMonitorChannel) []int {
-	if monitor.ChannelID != nil {
-		return []int{*monitor.ChannelID}
-	}
-
-	providerType := string(monitor.ProviderType)
-	if providerType == "" {
+// monitorCostChannelIDs returns the AxonHub channel whose usage logs price the
+// monitor's quota windows. Only the explicit estimate attribution channel
+// (channel_id) qualifies; ChannelUsageMonitorBinding and providerType do not.
+func (svc *UsageMonitorService) monitorCostChannelIDs(monitor *ent.UsageMonitorChannel) []int {
+	if monitor.ChannelID == nil {
 		return nil
 	}
-
-	channels, err := svc.db.Channel.Query().
-		Where(channel.StatusEQ(channel.StatusEnabled)).
-		Select(channel.FieldID, channel.FieldType, channel.FieldBaseURL).
-		All(ctx)
-	if err != nil {
-		log.Warn(ctx, "Failed to query channels for monitor quota cost attribution",
-			log.Int("monitor_id", monitor.ID),
-			log.String("provider_type", providerType),
-			log.Cause(err))
-		return nil
-	}
-
-	ids := make([]int, 0, len(channels))
-	for _, ch := range channels {
-		if channelProviderType(ch) == providerType {
-			ids = append(ids, ch.ID)
-		}
-	}
-	return ids
+	return []int{*monitor.ChannelID}
 }

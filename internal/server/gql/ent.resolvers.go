@@ -1173,7 +1173,7 @@ func (r *usageMonitorChannelResolver) Fields(ctx context.Context, obj *ent.Usage
 
 // QuotaLimits is the resolver for the quotaLimits field.
 func (r *usageMonitorChannelResolver) QuotaLimits(ctx context.Context, obj *ent.UsageMonitorChannel) (map[string]any, error) {
-	return map[string]any{"items": obj.QuotaLimits}, nil
+	return map[string]any{"items": usageMonitorQuotaLimits(obj)}, nil
 }
 
 // ID is the resolver for the id field.

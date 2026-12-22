@@ -32,11 +32,11 @@ Monitor cards on `/admin/usage-monitor` render parsed fields with `SharedFieldRe
 
 `fillMonitorPeriodQuotaEstimates` prices each derived limit window the same way built-in checkers do (`periodCost` / `periodQuota`). Cost attribution:
 
-1. The monitor's estimate attribution `channelID` when present.
-2. Otherwise **every enabled channel whose `channelProviderType` matches the monitor's `providerType`** (a template describes that provider's account-level pool).
-3. Providers with no AxonHub channels keep their limits without an estimate.
+1. The monitor's explicit estimate attribution `channelID`.
+2. No `channelID` means no period quota estimate, including template monitors.
+3. `ChannelUsageMonitorBinding` and `providerType` never substitute for the attribution channel.
 
-`ChannelUsageMonitorBinding` controls channel quota readiness and monitor visibility only. It must never be used as cost attribution: a custom monitor whose attribution channel is "Not bound" must not show an estimated period quota merely because a channel binds it for quota enforcement.
+`ChannelUsageMonitorBinding` controls channel quota readiness and monitor visibility only. A custom or template monitor whose attribution channel is "Not bound" must not show an estimated period quota. Stale `periodCost` / `periodQuota` values persisted by older polls must be stripped when `channelID` is absent.
 
 `DeriveQuotaStatus` must stamp `Window` + `PeriodStart` on Codex / MiniMax / OpenCode Go / xAI / Cline (and any similar windowed template) so the estimator has a period to query. Iterate windows with a **slice**, never `for range` over a map — map order scrambles popover labels.
 

@@ -1683,8 +1683,8 @@ func (svc *ProviderQuotaService) getProviderType(ch *ent.Channel) string {
 }
 
 // channelProviderType maps a channel onto the provider type its quota belongs
-// to. Shared with the usage-monitor path so template monitors can find the
-// AxonHub channels whose usage logs price the monitor's quota windows.
+// to. Shared with usage-monitor visibility so template monitors can find
+// candidate channels without granting access to unrelated private channels.
 func channelProviderType(ch *ent.Channel) string {
 	switch ch.Type { //nolint:exhaustive
 	case channel.TypeClaudecode:
