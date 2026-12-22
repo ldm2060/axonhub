@@ -11,7 +11,7 @@ package biz
 //   .agents/rules/quota-header-monitors.md
 // 注意事项:
 //   "监控对应的渠道"优先取有效 ChannelUsageMonitorBinding 绑定；没有绑定行时才回退到监控自身 channel_id，最后才按同 providerType 的启用渠道归因。
-//   绑定行存在时以这些渠道为准，不能被同 providerType 的其它渠道放宽。
+//   该集合只用于可见性判断，不作为周期额度估算的归因渠道；绑定行存在时也不能被同 providerType 的其它渠道放宽。
 //   监控的创建者永远能看到自己的监控，否则别人的私有渠道会让自己的模板监控从面板里消失。
 //   渠道查询走系统 bypass：请求主体按可见性查渠道，共享渠道不在结果里。
 

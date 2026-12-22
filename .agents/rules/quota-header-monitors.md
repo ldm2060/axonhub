@@ -22,7 +22,7 @@ The header entry itself must also not be wrapped in a global `read_channels` gua
 
 `usageMonitorChannelsList` returns only the monitors the caller may see (`filterMonitorsByChannelAccess`): a monitor is listed when the caller can route through at least one channel its quota belongs to — their own, published, shared with them, or pooled with them — or when the caller is the one who added it. The system owner, admins, and principals without a user keep the full list.
 
-"该监控对应的渠道" is the same set the period-quota estimator prices: active `ChannelUsageMonitorBinding` rows first; only when no binding row exists does the legacy monitor `channelID` apply; otherwise the enabled channels of the monitor's `providerType`, plus any channel whose `pooling.monitorId` points at the monitor. Explicit binding rows are authoritative and must not be widened by same-provider channels. Keep the gate server-side: the popover renders whatever the list returns, and a client-side copy would leave another account's quota readable in the GraphQL response.
+"该监控对应的渠道" for visibility uses active `ChannelUsageMonitorBinding` rows first; only when no binding row exists does the legacy monitor `channelID` apply; otherwise the enabled channels of the monitor's `providerType`, plus any channel whose `pooling.monitorId` points at the monitor. Explicit binding rows are authoritative for visibility and must not be widened by same-provider channels. This visibility set is **not** the period-quota estimator's cost-attribution set. Keep the gate server-side: the popover renders whatever the list returns, and a client-side copy would leave another account's quota readable in the GraphQL response.
 
 ## Template badges
 
@@ -32,9 +32,11 @@ Monitor cards on `/admin/usage-monitor` render parsed fields with `SharedFieldRe
 
 `fillMonitorPeriodQuotaEstimates` prices each derived limit window the same way built-in checkers do (`periodCost` / `periodQuota`). Cost attribution:
 
-1. Bound `channelID` when present.
+1. The monitor's estimate attribution `channelID` when present.
 2. Otherwise **every enabled channel whose `channelProviderType` matches the monitor's `providerType`** (a template describes that provider's account-level pool).
 3. Providers with no AxonHub channels keep their limits without an estimate.
+
+`ChannelUsageMonitorBinding` controls channel quota readiness and monitor visibility only. It must never be used as cost attribution: a custom monitor whose attribution channel is "Not bound" must not show an estimated period quota merely because a channel binds it for quota enforcement.
 
 `DeriveQuotaStatus` must stamp `Window` + `PeriodStart` on Codex / MiniMax / OpenCode Go / xAI / Cline (and any similar windowed template) so the estimator has a period to query. Iterate windows with a **slice**, never `for range` over a map — map order scrambles popover labels.
 

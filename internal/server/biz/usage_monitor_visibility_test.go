@@ -124,7 +124,8 @@ func TestUsageMonitorService_ListChannelsFiltersMonitorsByChannelAccess(t *testi
 
 	// Newer channels bind monitors through ChannelUsageMonitorBinding while the
 	// monitor itself keeps channel_id NULL. These rows must still attribute the
-	// monitor to the bound channel for visibility and cost estimation.
+	// monitor to the bound channel for visibility, but they are not estimate
+	// attribution channels.
 	bindingOnlyShared := createMonitor("Binding Only Shared", owner, nil, "")
 	bindingOnlyPrivate := createMonitor("Binding Only Private", owner, nil, usagemonitorchannel.ProviderTypeClaudecode)
 	bindingOnlyPublished := createMonitor("Binding Only Published", owner, nil, "")
@@ -178,9 +179,10 @@ func TestUsageMonitorService_ListChannelsFiltersMonitorsByChannelAccess(t *testi
 			monitorIDs(monitors))
 	})
 
-	t.Run("binding rows are authoritative for cost attribution", func(t *testing.T) {
-		assert.Equal(t, []int{private.ID}, svc.monitorCostChannelIDs(baseCtx, bindingOnlyPrivate))
-		assert.Equal(t, []int{published.ID}, svc.monitorCostChannelIDs(baseCtx, bindingOnlyPublished))
+	t.Run("channel bindings affect visibility but not estimate attribution", func(t *testing.T) {
+		assert.Empty(t, svc.monitorCostChannelIDs(baseCtx, bindingOnlyShared))
+		assert.Empty(t, svc.monitorCostChannelIDs(baseCtx, bindingOnlyPublished))
+		assert.Equal(t, []int{published.ID}, svc.monitorCostChannelIDs(baseCtx, boundPublished))
 	})
 
 	t.Run("a request without a principal is unrestricted", func(t *testing.T) {

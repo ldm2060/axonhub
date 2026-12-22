@@ -354,8 +354,8 @@ func (svc *UsageMonitorService) ListUsageMonitorBindingSummaries(
 // ---------------------------------------------------------------------------
 
 // monitorBindingChannelIDs returns the active channels bound to each monitor
-// through ChannelUsageMonitorBinding. The binding table is authoritative when
-// present; the legacy UsageMonitorChannel.channel_id is only a fallback.
+// through ChannelUsageMonitorBinding for visibility and binding evaluation.
+// These rows do not set the monitor's estimate attribution channel.
 func (svc *UsageMonitorService) monitorBindingChannelIDs(ctx context.Context, monitorIDs []int) (map[int][]int, error) {
 	result := make(map[int][]int)
 	if len(monitorIDs) == 0 {

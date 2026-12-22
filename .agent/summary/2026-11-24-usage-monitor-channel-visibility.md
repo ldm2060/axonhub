@@ -27,11 +27,12 @@
   - 渠道查询走 `authz.RunWithSystemBypassVoid`：请求主体自己的渠道查询会被可见性
     规则过滤掉（`ChannelVisibilityQueryRule` 只放行 published + 自己的），
     共享渠道不在结果里，可用性判断就无从谈起。
-- "监控对应的渠道"与周期额度估算的归属规则保持一致（`monitorCostChannelIDs`）：
-  1. 绑定渠道（`channel_id`）优先，且只认这一条——同 providerType 的其它渠道不会
+- "监控对应的渠道"用于可见性判断，不与周期额度估算的归因规则混用：
+  1. 有效 `ChannelUsageMonitorBinding` 绑定优先，且只认这些渠道——同 providerType 的其它渠道不会
      把已经描述某个账号的监控放宽；
-  2. 未绑定且有 `provider_type`：所有启用渠道里 `channelProviderType` 相同的；
-  3. 额外并入 `settings.pooling.monitorId` 指向该监控的渠道（拼车成员由此看到监控，
+  2. 无绑定行时才回退旧 `channel_id`；
+  3. 仍未绑定时且有 `provider_type`：所有启用渠道里 `channelProviderType` 相同的；
+  4. 额外并入 `settings.pooling.monitorId` 指向该监控的渠道（拼车成员由此看到监控，
      不管监控绑定在哪个渠道上）。
 
 ## 影响面
@@ -54,17 +55,19 @@
 
 ## 2026-12-22 修正：公开渠道配额可见性
 
-实际失效点是监控归属：渠道可以通过 `ChannelUsageMonitorBinding` 绑定监控，但监控自身的
-`channel_id` 仍为 `NULL`。可见性过滤和周期额度归因都只认旧 `channel_id` / 同
-`providerType` 渠道，导致这种监控无法归因到公开或共享渠道；同 `providerType` 回退还可能
-把私有绑定错误放宽到公开渠道。
+实际失效点是监控可见性归属：渠道可以通过 `ChannelUsageMonitorBinding` 绑定监控，但监控自身的
+`channel_id` 仍为 `NULL`。可见性过滤只认旧 `channel_id` / 同 `providerType` 渠道，导致这种监控
+无法归因到公开或共享渠道；同 `providerType` 回退还可能把私有绑定错误放宽到公开渠道。
 
-- 有效 `ChannelUsageMonitorBinding` 行成为第一归因来源；没有绑定行时才回退旧 `channel_id`，
-  最后才按同 `providerType` 启用渠道归因。
-- 显式绑定存在时以绑定渠道为准，不再被同 `providerType` 的其它渠道放宽。
-- 可见性过滤和周期额度归因共用同一绑定查询，绑定渠道即使禁用也参与可见性判断。
+- 有效 `ChannelUsageMonitorBinding` 行成为可见性判断的第一归因来源；没有绑定行时才回退旧
+  `channel_id`，最后才按同 `providerType` 启用渠道归因。
+- 显式绑定存在时以绑定渠道为准，不再被同 `providerType` 的其它渠道放宽；绑定渠道即使禁用也参与
+  可见性判断。
+- 周期额度估算的归因渠道保持独立：仍只认监控自身的 `channel_id`，模板监控才回退到同
+  `providerType` 启用渠道。`ChannelUsageMonitorBinding` 只控制渠道配额就绪和可见性，不能冒充
+  “归因渠道”。自定义监控未绑定归因渠道时不显示预计周期额度。
 - 配额入口的全局 `read_channels` guard 也一并移除；公开/自己的渠道由服务端 visibility
   规则返回，自定义监控由上述访问规则过滤。
 - 自定义监控列表每 60 秒刷新，分享、取消分享和发布审核通过时主动失效配额查询。
 - 回归测试覆盖：仅通过绑定表归属的公开/共享/私有监控、绑定对同 providerType 回退的约束，
-  以及周期额度归因。
+  以及“绑定影响可见性但不影响周期额度归因”。
