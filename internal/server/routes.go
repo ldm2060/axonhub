@@ -338,6 +338,8 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 		openaiGroup.POST("/images/edits", handlers.OpenAI.CreateImageEdit)
 		openaiGroup.POST("/videos", nonStreamingTimeout, handlers.OpenAI.CreateVideo)
 		openaiGroup.GET("/videos/:id", nonStreamingTimeout, handlers.OpenAI.GetVideo)
+		openaiGroup.GET("/videos/:id/content", nonStreamingTimeout, handlers.OpenAI.GetVideoContent)
+		openaiGroup.HEAD("/videos/:id/content", nonStreamingTimeout, handlers.OpenAI.GetVideoContent)
 		openaiGroup.DELETE("/videos/:id", nonStreamingTimeout, handlers.OpenAI.DeleteVideo)
 		openaiGroup.POST("/audio/speech", handlers.OpenAI.CreateSpeech)
 		openaiGroup.POST("/audio/transcriptions", handlers.OpenAI.CreateTranscription)

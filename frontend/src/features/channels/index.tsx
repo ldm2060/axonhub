@@ -16,6 +16,7 @@ import { ChannelsPrimaryButtons } from './components/channels-primary-buttons';
 import { ChannelsTable } from './components/channels-table';
 import { ChannelsTypeTabs } from './components/channels-type-tabs';
 import ChannelsProvider, { useChannels } from './context/channels-context';
+import { filterChannelTypesByProvider } from './data/channel-tabs';
 import {
   DEFAULT_CHANNEL_COLUMN_VISIBILITY,
   parseChannelColumnVisibility,
@@ -25,6 +26,8 @@ import {
   useChannelProbeData,
   type ChannelListColumnVisibility,
 } from './data/channels';
+import { getProvider } from './data/config_channels';
+import type { ChannelType } from './data/schema';
 
 const ChannelsDialogs = lazy(() => import('./components/channels-dialogs').then((m) => ({ default: m.ChannelsDialogs })));
 
@@ -101,13 +104,9 @@ function ChannelsContent() {
   // Debounce the name filter to avoid excessive API calls
   const debouncedNameFilter = useDebounce(nameFilter, 300);
 
-  // Get types for the selected tab
+  // Get types for the selected tab using the provider identity mapping
   const tabFilteredTypes = useMemo(() => {
-    if (selectedTypeTab === 'all') {
-      return [];
-    }
-    // Filter types that start with the selected prefix
-    return channelTypeCounts.filter(({ type }) => type.startsWith(selectedTypeTab)).map(({ type }) => type);
+    return filterChannelTypesByProvider(channelTypeCounts, selectedTypeTab, (type) => getProvider(type as ChannelType));
   }, [selectedTypeTab, channelTypeCounts]);
 
   // Build where clause with filters using useMemo

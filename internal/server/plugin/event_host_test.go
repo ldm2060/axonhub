@@ -13,6 +13,8 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/fx"
+	"go.uber.org/fx/fxtest"
 
 	"github.com/ldm2060/axonhub/internal/ent"
 	"github.com/ldm2060/axonhub/internal/ent/channel"
@@ -21,7 +23,9 @@ import (
 	"github.com/ldm2060/axonhub/internal/pkg/xredis"
 	"github.com/ldm2060/axonhub/internal/server/biz"
 	"github.com/ldm2060/axonhub/internal/server/events"
+	"github.com/ldm2060/axonhub/internal/server/scheduler"
 	"github.com/ldm2060/axonhub/llm/httpclient"
+	"github.com/ldm2060/axonhub/llm/transformer/openai/codex"
 )
 
 const failoverGuardScript = `
@@ -77,6 +81,82 @@ export function onEvent(ctx, event) {
 	require.True(t, bus.HasSubscribers(events.TypeRequestFailover))
 	require.NoError(t, manager.Stop(context.Background()))
 	require.False(t, bus.HasSubscribers(events.TypeRequestFailover))
+}
+
+func TestInstalledPluginReceivesStartupOAuthRejection(t *testing.T) {
+	db := newPluginDB(t)
+	installer := newTestManager(t, db)
+	installed := installEventPlugin(t, installer, "acme.oauth", []string{events.TypeChannelOAuthRefreshRejected}, nil, `
+export function onEvent(ctx, event) {
+  ctx.kv.set("rejected", event.subject.channel.name + ":" + event.data.oauthError);
+}
+`)
+	require.NoError(t, installer.Stop(t.Context()))
+
+	ch := db.Channel.Create().
+		SetName("original").
+		SetType(channel.TypeCodex).
+		SetStatus(channel.StatusEnabled).
+		SetBaseURL("https://upstream.example").
+		SetCredentials(objects.ChannelCredentials{OAuth: &objects.OAuthCredentials{
+			ClientID:     "client",
+			AccessToken:  "expired",
+			RefreshToken: "revoked",
+			ExpiresAt:    time.Now().Add(-time.Hour),
+		}}).
+		SetSupportedModels([]string{"gpt-5"}).
+		SetDefaultTestModel("gpt-5").
+		SaveX(pluginCtx())
+
+	transport := &recordTripper{status: http.StatusBadRequest, body: `{"error":"invalid_grant"}`}
+	client := httpclient.NewHttpClientWithClient(&http.Client{Transport: transport})
+	cache := xcache.Config{Mode: xcache.ModeMemory}
+	bus := events.NewBus()
+	t.Cleanup(func() { require.NoError(t, bus.Close(context.Background())) })
+
+	// As in the server, the channel cache loads before the plugin manager exists.
+	var channels *biz.ChannelService
+	var models *biz.ModelCacheService
+	app := fxtest.New(t,
+		fx.Supply(db, bus, cache, client),
+		fx.Provide(
+			biz.NewChannelService,
+			biz.NewSystemService,
+			biz.NewWebhookNotifier,
+			biz.NewModelCacheService,
+			func(db *ent.Client, client *httpclient.HttpClient) *biz.UsageMonitorService {
+				return biz.NewUsageMonitorService(biz.UsageMonitorServiceParams{
+					Ent:                         db,
+					HttpClient:                  client,
+					Scheduler:                   scheduler.New(nil),
+					DefaultDisableThreshold:     0.9,
+					DefaultEnableThreshold:      0.1,
+					DefaultMultiMonitorStrategy: "any",
+				})
+			},
+		),
+		fx.Populate(&channels, &models),
+	)
+	t.Cleanup(models.Stop)
+	t.Cleanup(channels.Stop)
+	require.Equal(t, "original", channels.GetEnabledChannel(ch.ID).Name)
+
+	// A pre-start swap must supersede the original provider.
+	ch.Update().SetName("current").ExecX(pluginCtx())
+	require.NoError(t, channels.ReloadEnabledChannelsCache(t.Context()))
+	manager := newEventManager(t, db, cache, bus, channels, nil)
+	require.Zero(t, transport.maxHitsFor(codex.TokenURL))
+	app.RequireStart()
+	t.Cleanup(func() { app.RequireStop() })
+	require.NoError(t, manager.Start(t.Context()))
+
+	waitKV(t, manager, installed.PluginID, installed.ID, "rejected", "current:invalid_grant")
+	require.Equal(t, 1, transport.maxHitsFor(codex.TokenURL))
+
+	ch.Update().SetName("reloaded").ExecX(pluginCtx())
+	require.NoError(t, channels.ReloadEnabledChannelsCache(t.Context()))
+	waitKV(t, manager, installed.PluginID, installed.ID, "rejected", "reloaded:invalid_grant")
+	require.Equal(t, 2, transport.maxHitsFor(codex.TokenURL))
 }
 
 func TestEventPermissionDeniedHasNoSideEffect(t *testing.T) {

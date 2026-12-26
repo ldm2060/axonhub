@@ -5,6 +5,7 @@ import { IconPlus, IconTrash, IconClock, IconCalendar, IconChevronDown, IconChec
 import { Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
+import { parseCalendarDate } from '@/utils/date-only';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
@@ -820,7 +821,7 @@ const DateRangeSinglePicker = memo(function DateRangeSinglePicker({
               <PopoverContent className='w-auto p-0' align='start'>
                 <Calendar
                   mode='single'
-                  selected={value ? new Date(value) : undefined}
+                  selected={value ? parseCalendarDate(value) : undefined}
                   onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                   autoFocus
                 />

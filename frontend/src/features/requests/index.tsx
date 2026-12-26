@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -194,6 +194,7 @@ function RequestsContent({ scope }: { scope: RequestsScope }) {
   const debouncedModelIDFilter = useDebounce(modelIDFilter, 300);
   const [autoRefreshInterval, setAutoRefreshInterval] = useAutoRefreshInterval('requests-auto-refresh-interval-ms');
   const isAdminScope = scope === 'admin';
+  const [includeRequestBodySize, setIncludeRequestBodySize] = useState(false);
 
   const { statuses: statusValues, hasRetries } = useMemo(() => splitRequestStatusFilter(statusFilter), [statusFilter]);
 
@@ -229,6 +230,7 @@ function RequestsContent({ scope }: { scope: RequestsScope }) {
       ...paginationArgs,
       where: whereClause,
       hasRetries,
+      includeRequestBodySize,
       orderBy: {
         field: 'CREATED_AT',
         direction: 'DESC',
@@ -394,6 +396,7 @@ function RequestsContent({ scope }: { scope: RequestsScope }) {
         autoRefreshResumeKey={autoRefreshResumeKey}
         onAutoRefreshIntervalChange={setAutoRefreshInterval}
         adminScope={isAdminScope}
+        onRequestBodySizeVisibilityChange={setIncludeRequestBodySize}
       />
     </div>
   );

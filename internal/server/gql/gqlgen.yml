@@ -309,6 +309,9 @@ models:
   QueryRequestInput:
     model:
       - github.com/ldm2060/axonhub/internal/server/biz.QueryRequestsInput
+  RequestBodySize:
+    model:
+      - github.com/ldm2060/axonhub/internal/server/biz.RequestBodySize
   StoragePolicy:
     model:
       - github.com/ldm2060/axonhub/internal/server/biz.StoragePolicy

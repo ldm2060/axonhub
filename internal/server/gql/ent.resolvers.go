@@ -1342,6 +1342,11 @@ func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 // Request returns RequestResolver implementation.
 func (r *Resolver) Request() RequestResolver { return &requestResolver{r} }
 
+// RequestConnection returns RequestConnectionResolver implementation.
+func (r *Resolver) RequestConnection() RequestConnectionResolver {
+	return &requestConnectionResolver{r}
+}
+
 // RequestExecution returns RequestExecutionResolver implementation.
 func (r *Resolver) RequestExecution() RequestExecutionResolver { return &requestExecutionResolver{r} }
 
@@ -1397,6 +1402,7 @@ type providerQuotaStatusResolver struct{ *Resolver }
 type publishRequestResolver struct{ *Resolver }
 type queryResolver struct{ *Resolver }
 type requestResolver struct{ *Resolver }
+type requestConnectionResolver struct{ *Resolver }
 type requestExecutionResolver struct{ *Resolver }
 type roleResolver struct{ *Resolver }
 type systemResolver struct{ *Resolver }

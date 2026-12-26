@@ -1388,6 +1388,9 @@ enum ChannelType @goModel(model: "github.com/ldm2060/axonhub/internal/ent/channe
   commandcode_anthropic
   typesafe
   cloudflare
+  opencode
+  opencode_responses
+  opencode_anthropic
 }
 type ChannelUsageMonitorBinding implements Node {
   id: ID!

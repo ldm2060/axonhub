@@ -41,6 +41,7 @@ const (
 	PlatformOllama      PlatformType = "ollama"      // Ollama with Anthropic format (Bearer auth)
 	PlatformCommandCode PlatformType = "commandcode" // Command Code provider (Bearer auth)
 	PlatformZCode       PlatformType = "zcode"       // ZCode (BigModel coding plan via zcode.z.ai ultra, X-Api-Key two-part key + client signing)
+	PlatformOpenCode    PlatformType = "opencode"    // OpenCode Console provider (Bearer auth)
 )
 
 // zcodeAppVersion was the local client-version constant; it moved to
@@ -268,7 +269,7 @@ func (t *OutboundTransformer) TransformRequest(
 	if containsLegacyNativeWebSearchTool(anthropicReq.Tools) {
 		//nolint:exhaustive // Checked.
 		switch t.config.Type {
-		case PlatformDirect:
+		case PlatformDirect, PlatformOpenCode:
 			headers.Add("Anthropic-Beta", "web-search-2025-03-05")
 		case PlatformBedrock:
 			anthropicReq.AnthropicBeta = append(anthropicReq.AnthropicBeta, "web-search-2025-03-05")
@@ -279,8 +280,8 @@ func (t *OutboundTransformer) TransformRequest(
 	var authConfig *httpclient.AuthConfig
 
 	if apiKey != "" {
-		// LongCat and Ollama use Bearer token authentication instead of X-API-Key
-		if t.config.Type == PlatformLongCat || t.config.Type == PlatformOllama || t.config.Type == PlatformBedrock || t.config.Type == PlatformCommandCode {
+		// LongCat, Ollama, and OpenCode Console use Bearer token authentication instead of X-API-Key
+		if t.config.Type == PlatformLongCat || t.config.Type == PlatformOllama || t.config.Type == PlatformBedrock || t.config.Type == PlatformCommandCode || t.config.Type == PlatformOpenCode {
 			authConfig = &httpclient.AuthConfig{
 				Type:   httpclient.AuthTypeBearer,
 				APIKey: apiKey,

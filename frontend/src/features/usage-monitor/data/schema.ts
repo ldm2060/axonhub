@@ -62,6 +62,7 @@ export const usageMonitorChannelSchema = z.object({
   source: z.enum(['builtin', 'custom', 'template']),
   providerType: z.string().nullable().optional(),
   apiKey: z.string().nullable().optional(),
+  channelID: z.string().nullable().optional(),
   channel: z
     .object({
       id: z.string(),

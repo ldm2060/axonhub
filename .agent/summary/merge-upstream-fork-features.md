@@ -1,3 +1,85 @@
+# Fork-only feature inventory — merge of `remote/unstable` @ `19146b488` (22 upstream commits, 2026-12-26)
+
+## This merge (2026-12-26): upstream highlights
+
+HTTP/2 ping health checks and Retry-After overflow handling, OpenAI video content
+GET/HEAD routes, OpenCode Console channels, Responses terminal `web_search_call`
+preservation, explicit provider matching for model prices, atomic TypeFs writes,
+detached chunked-body transactions, structured stream-error classification, form
+proxy support for model fetch, quota reset handling, opt-in request body size
+column, Amazon Ergo catalog data, reduced Responses WebSocket history uploads,
+`channel.oauth_refresh_rejected`, strict per-model-priority round-robin,
+`response.interrupt`, calendar-date timezone fixes, and dependency updates.
+
+## This merge (2026-12-26): Hazard 0 result
+
+- No known fork anchor has zero hits in the current working tree, and no tracked
+  files were deleted by the merge. Core counts include `OwnerRule` 31,
+  `CanRouteThroughChannel` 15, `RouteGuard` 38, `shared_with` 37,
+  `enableSameChannelRetry` 10, `clientRestriction` 24, `concurrencyLimit` 11,
+  `myUsageStatsByUser` 7, and `myDailyUsageStatsByUser` 5.
+- Generated Ent/GraphQL files are still conflicted. They must be regenerated from
+  the merged authored schema, not resolved by taking either generated side.
+- Direct conflict watchlist: channel type enum union; per-user concurrency plus
+  round-robin cursor; ZCode plus OpenCode Anthropic platforms; GitHub Copilot's
+  Anthropic default endpoint; quota-binding `Operator` plus request-body-size
+  resolver; channel dialog pooling/quota imports; WebSocket keepalive/admission;
+  admin request scope plus body-size column; generated GraphQL/Ent bootstrap.
+- Recent quota-binding fixes, max-input-token routing, and API-key deletion
+  history retention are present and otherwise untouched. Re-check their anchors
+  after regeneration.
+
+## This merge (2026-12-26): decisions log
+
+- **Hazard 2:** upstream added no SQL migration, no `DataMigrator`, and no
+  `internal/build/VERSION` change. The only migration-area change is the generated
+  channel enum expansion. Keep `VERSION` at `v0.2.52`; the next release is
+  `v0.2.53` from the latest actual `v0.2.x` tag.
+- **Authored schema:** keep the auto-merged `internal/ent/schema/channel.go` and
+  `internal/server/gql/axonhub.graphql` supersets. They retain every fork field,
+  edge, policy, and GraphQL surface while adding OpenCode Console and request
+  body sizes. Startup uses `WithDropColumn(true)`, so replacing the authored
+  schema with upstream would be destructive.
+- **Generated code:** bootstrap the conflicted generated files only enough to run
+  generation, then regenerate Ent and gqlgen with `github.com/ldm2060/axonhub`
+  mappings. `Channel.Requests` must keep `totalCount[1]` while gaining upstream's
+  `requestBodySizesSelected` handling.
+- **Runtime hybrids:** preserve fork ZCode, GitHub Copilot Anthropic, per-user
+  concurrency, WebSocket keepalive/admission, quota-binding resolver, channel
+  pooling/quota UI, and admin request scoping while adopting upstream OpenCode,
+  strict round-robin, request body size, video content, and retention changes.
+- **Frontend:** keep `@types/hast`, adopt the sort-imports major bump, regenerate
+  the lockfile, take upstream catalog data, and union the channel/request UI
+  conflicts. The new proxy helper must import `ProxyType` from `../data/schema`.
+- **Fork adaptations:** rewrite all upstream `looplj` project paths before tidy or
+  generation; keep the Docker Vite `--outDir /build/dist` override; keep resolver
+  helpers out of `*.resolvers.go`; preserve owner-first Ent policies and fork i18n.
+- **WebSocket retention:** the conflicted suffix/history hunk takes upstream's
+  fingerprint-based `webSocketTurn`/`webSocketInput` implementation; the fork's
+  keepalive probe, in-flight guard, and admission code elsewhere in the merged
+  files remain intact.
+- **OAuth auto-refresh:** upstream's `ChannelService.setupAutoRefresh` method is
+  the shared implementation; the fork ZCode and Kimi call sites now call it through
+  `svc.setupAutoRefresh` so refresh-rejection events are published.
+- **Frontend integration:** react-day-picker 10 uses `autoFocus` (not
+  `initialFocus`), while `parseCalendarDate` keeps the upstream timezone fix. The
+  usage-monitor Zod schema now includes the `channelID` field already selected by
+  its GraphQL queries, preserving the quota-attribution guard.
+- **Verification so far:** all 54 fork anchors resolve after regeneration; no
+  conflict markers, tracked deletions, or upstream module-path leaks remain.
+  Frontend format, lint, typecheck, 682 unit tests (2 skipped), production build,
+  and bundle budgets pass. Root, `llm`, and desktop Go builds and full test
+  suites pass; root and `llm` golangci-lint gates report `0 issues`.
+- **Test-fixture integration:** the upstream chunked-request tests now pass the
+  new `reasoningEffort` argument to `CreateRequestExecution`; the plugin Fx
+  harness provides the fork's `UsageMonitorService` dependency.
+- **Local upgrade/browser check:** the merged `v0.2.52` binary booted against the
+  copied `v0.2.51` database, `/health` returned 200, SQLite integrity is `ok`, and
+  `system_version` advanced to `v0.2.52`. Dashboard, channels (including OpenCode
+  Console), requests (including the request-body-size column), usage monitors,
+  and model date fields loaded without new console errors. The verification
+  server was stopped afterward.
+
 # Fork-only feature inventory — merge of `remote/unstable` @ `6fa3978f9` (30 upstream commits, 2026-12-19)
 
 ## This merge (2026-12-19): upstream highlights
@@ -419,10 +501,17 @@ Fork-only Go/TS files that must survive (spot list, full list via
 | manage_own_channels edit-own (21439cc28) | `manage_own_channels` |
 | Desktop updater key gating (47628fa78) | `desktop-release.yml` updater signing |
 | Public mail token privacy bypass (94a8fdd53) | `WithSystemBypass` |
-| History kept after API-key deletion (d6f1d171a) | `SkipSoftDelete`, `apikeys.dialogs.delete.description` |
+| History kept after API-key deletion (d6f1d171a) | `SkipSoftDelete`, `apikeys.dialogs.delete.description`, `analytics_deleted_api_key_test.go` |
 | Channel-level per-user concurrency (ec98fd0c3) | `maxConcurrentPerUser`, `channelUserConcurrencyKey` |
 | Channel min input tokens (86b2db24b) | `MinInputTokens`, `minInputTokens`, `candidates_input_tokens.go` |
 | Channel max input tokens (2026-12-19) | `MaxInputTokens`, `maxInputTokens`, `WithInputTokensSelector` |
+| Quota attribution split (2026-12-26 watchlist) | `monitorBindingChannelIDs`, `boundByMonitor`, `monitorCostChannelIDs`, `usageMonitorQuotaLimits`, `monitorQuotaLimits`, `quotaMonitorBindingConditionResolver.Operator` |
+| Per-user concurrency internals (2026-12-26 watchlist) | `userMu`, `userInFlight`, `channelUserKey`, `TryAcquireUser`, `ReleaseUser`, `UserInFlight` |
+| WebSocket keepalive/admission (2026-12-26 watchlist) | `startKeepaliveProbe`, `webSocketKeepaliveIntervalSeconds`, `AcquireWebSocketConcurrency`, `WithResponsesWarmupAccepted` |
+| Admin request scope (2026-12-26 watchlist) | `isAdminScope`, `adminScope`, `scopeToSelectedProject` |
+| GitHub Copilot Anthropic default endpoint (2026-12-26 watchlist) | `TypeGithubCopilot`, `channel_endpoint.go` |
+| ZCode custom Anthropic endpoint (2026-12-26 watchlist) | `PlatformZCode`, `case channel.TypeZcode` |
+| Channel enum union (2026-12-26 watchlist) | `TypeOpenaiImageGeneration`, `TypeZcode`, `TypeKimiCode`, `TypeOpencode`, `TypeOpencodeResponses`, `TypeOpencodeAnthropic` |
 | Execution reasoning effort (fork-only helpers in biz/request.go) | `executionReasoningEffort`, `transformerMetadataKeyOutputConfigEffort` |
 | Module path | `github.com/ldm2060/axonhub` (and absence of `github.com/looplj/axonhub`) |
 

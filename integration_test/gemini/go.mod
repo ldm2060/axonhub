@@ -2,7 +2,7 @@ module github.com/ldm2060/axonhub/gemini_test
 
 go 1.27.5
 
-require google.golang.org/genai v1.82.0
+require google.golang.org/genai v1.84.0
 
 require (
 	cloud.google.com/go v0.123.0 // indirect
