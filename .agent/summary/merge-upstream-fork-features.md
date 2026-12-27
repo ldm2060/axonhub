@@ -106,6 +106,8 @@ column, Amazon Ergo catalog data, reduced Responses WebSocket history uploads,
   `if (monitor.channelID) return limits`, `delete next.periodCost`,
   `delete next.periodQuota`, and the bound/unbound period-estimate tests in
   `frontend/src/components/quota-badges.test.mjs`.
+- Release context: `v0.2.53` was published from `c6f4cd000` before this regression
+  fix; the fix commits are post-release and are not included in that tag.
 
 # Fork-only feature inventory — merge of `remote/unstable` @ `6fa3978f9` (30 upstream commits, 2026-12-19)
 
