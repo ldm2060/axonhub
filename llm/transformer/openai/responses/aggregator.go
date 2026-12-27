@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/samber/lo"
@@ -159,9 +160,9 @@ func newStreamAggregator() *streamAggregator {
 // skip items of another type, such as a late web_search_call sharing a slot.
 func (a *streamAggregator) lastMatchingItemByOutputIndex(outputIndex int, match func(*aggregatedItem) bool) *aggregatedItem {
 	items := a.outputItems[outputIndex]
-	for i := len(items) - 1; i >= 0; i-- {
-		if items[i] != nil && match(items[i]) {
-			return items[i]
+	for _, item := range slices.Backward(items) {
+		if item != nil && match(item) {
+			return item
 		}
 	}
 

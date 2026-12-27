@@ -93,7 +93,7 @@ func isASCIIUnsignedDigits(value string) bool {
 		return false
 	}
 
-	for i := 0; i < len(value); i++ {
+	for i := range len(value) {
 		if value[i] < '0' || value[i] > '9' {
 			return false
 		}

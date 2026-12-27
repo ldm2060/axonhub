@@ -35,7 +35,7 @@ func TestCodexWebSocketCompression(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
-			const extension = "Sec-Websocket-Extensions"
+			const extension = "Sec-WebSocket-Extensions"
 			const method = "permessage-deflate"
 			text := strings.Repeat("tool result\n", 100000)
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -72,9 +72,11 @@ func TestCodexWebSocketCompression(t *testing.T) {
 			body, err := json.Marshal(map[string]any{"input": []any{map[string]string{"role": "user", "content": text}}})
 			require.NoError(t, err)
 			var negotiated string
+			headers := http.Header{}
+			headers.Set(extension, "client-extension")
 			stream, err := exec.DoStream(ctx, &httpclient.Request{
 				URL: server.URL, Body: body,
-				Headers:           http.Header{extension: []string{"client-extension"}},
+				Headers:           headers,
 				OnResponseHeaders: func(_ context.Context, h http.Header) { negotiated = h.Get(extension) },
 			})
 			require.NoError(t, err)

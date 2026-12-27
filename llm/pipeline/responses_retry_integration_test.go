@@ -55,6 +55,7 @@ func (*retryTestNonStreamInbound) TransformRequest(context.Context, *httpclient.
 	stream := false
 	return &llm.Request{Stream: &stream}, nil
 }
+
 func (*retryTestNonStreamInbound) TransformResponse(context.Context, *llm.Response) (*httpclient.Response, error) {
 	return &httpclient.Response{StatusCode: http.StatusOK}, nil
 }
