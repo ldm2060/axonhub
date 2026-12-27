@@ -35,6 +35,13 @@ Monitor cards on `/admin/usage-monitor` render parsed fields with `SharedFieldRe
 1. The monitor's explicit estimate attribution `channelID`.
 2. No `channelID` means no period quota estimate, including template monitors.
 3. `ChannelUsageMonitorBinding` and `providerType` never substitute for the attribution channel.
+4. `channelID` is nullable but required in the usage-monitor schema.
+   `normalizeChannel` in `frontend/src/features/usage-monitor/data/usage-monitor.ts`
+   must copy `raw.channelID` into the Zod input. When this field was optional, an
+   omission compiled and silently made the header strip every monitor's period
+   estimate. The regression tests in `frontend/src/components/quota-badges.test.mjs`
+   must execute normalization and prove that a bound monitor renders `periodQuota`
+   while an unbound monitor still hides stale estimates.
 
 `ChannelUsageMonitorBinding` controls channel quota readiness and monitor visibility only. A custom or template monitor whose attribution channel is "Not bound" must not show an estimated period quota. Stale `periodCost` / `periodQuota` values persisted by older polls must be stripped when `channelID` is absent.
 

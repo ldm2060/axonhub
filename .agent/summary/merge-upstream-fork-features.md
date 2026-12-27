@@ -63,12 +63,13 @@ column, Amazon Ergo catalog data, reduced Responses WebSocket history uploads,
   `svc.setupAutoRefresh` so refresh-rejection events are published.
 - **Frontend integration:** react-day-picker 10 uses `autoFocus` (not
   `initialFocus`), while `parseCalendarDate` keeps the upstream timezone fix. The
-  usage-monitor Zod schema now includes the `channelID` field already selected by
-  its GraphQL queries, preserving the quota-attribution guard.
+  usage-monitor Zod schema and `normalizeChannel` both preserve the `channelID`
+  field already selected by its GraphQL queries, preserving the quota-attribution
+  guard.
 - **Verification so far:** all 54 fork anchors resolve after regeneration; no
   conflict markers, tracked deletions, or upstream module-path leaks remain.
-  Frontend format, lint, typecheck, 682 unit tests (2 skipped), production build,
-  and bundle budgets pass. Root, `llm`, and desktop Go builds and full test
+  Frontend format, lint, typecheck, 683 unit tests passed (2 skipped), production
+  build, and bundle budgets pass. Root, `llm`, and desktop Go builds and full test
   suites pass; root and `llm` golangci-lint gates report `0 issues`.
 - **Test-fixture integration:** the upstream chunked-request tests now pass the
   new `reasoningEffort` argument to `CreateRequestExecution`; the plugin Fx
@@ -79,6 +80,32 @@ column, Amazon Ergo catalog data, reduced Responses WebSocket history uploads,
   Console), requests (including the request-body-size column), usage monitors,
   and model date fields loaded without new console errors. The verification
   server was stopped afterward.
+
+## Post-merge regression fix (2026-12-27): monitor period estimates
+
+- Root cause: `usageMonitorChannelsList` selected `channelID`, but
+  `normalizeChannel` did not copy it into the Zod input. Because the schema field
+  was optional, every monitor normalized to `channelID: undefined`; the header
+  quota popover then stripped `periodCost` / `periodQuota` as if no attribution
+  channel were bound.
+- Fix: preserve `raw.channelID` in `normalizeChannel` and make the schema field
+  nullable but required, so a future omission fails loudly. Never replace it with
+  the binding `channel.id` or `providerType`.
+- Coverage: behavior tests execute the production normalization and rendering
+  path. A bound monitor must render its estimated period quota; an unbound
+  monitor with a binding channel and stale estimates must render none.
+- Fresh-cache `llm` lint also found six merge-introduced issues: canonical WebSocket
+  header casing, one gofumpt blank line, an integer-range loop, and a backward
+  slice loop modernized with `slices.Backward`.
+- Browser verification used an isolated database containing a bound monitor with
+  stored estimates. The header provider-quota popover rendered “预计周期额度” and
+  “已用 US$1.50 / 约 US$6.00”; an unbound Copilot monitor still rendered no period
+  estimate. No console errors were reported, and the verification server was
+  stopped afterward.
+- Anchors that must survive future merges: `channelID: raw.channelID ?? null`,
+  `if (monitor.channelID) return limits`, `delete next.periodCost`,
+  `delete next.periodQuota`, and the bound/unbound period-estimate tests in
+  `frontend/src/components/quota-badges.test.mjs`.
 
 # Fork-only feature inventory — merge of `remote/unstable` @ `6fa3978f9` (30 upstream commits, 2026-12-19)
 

@@ -850,16 +850,32 @@ test('mode badge labels are locale-complete and legacy enforcement keys are gone
     assert.deepEqual(legacy, [], `${name}/system.json still has legacy quota status keys`);
   }
 });
-test('monitor period estimates require an explicit attribution channel', () => {
-  const source = read('components/quota-badges.tsx');
-  const start = source.indexOf('function monitorQuotaLimits(');
-  const end = source.indexOf('function MonitorQuotaRow(', start);
+test('monitor normalization preserves the explicit attribution channel', async () => {
+  const monitorSource = read('features/usage-monitor/data/usage-monitor.ts');
+  const monitorAst = ts.createSourceFile('usage-monitor.ts', monitorSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const normalizeNode = monitorAst.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'normalizeChannel');
+  assert.ok(normalizeNode, 'monitor normalization must exist');
 
-  assert.ok(start !== -1 && end > start, 'monitor quota-limit normalization must exist');
-  const block = source.slice(start, end);
-  assert.match(block, /if \(monitor\.channelID\) return limits/);
-  assert.match(block, /delete next\.periodCost/);
-  assert.match(block, /delete next\.periodQuota/);
+  const { normalizeChannel } = await loadTsModule(
+    ['const usageMonitorChannelSchema = { parse: (value) => value };', `export ${normalizeNode.getText(monitorAst)}`].join('\n')
+  );
+
+  const normalized = normalizeChannel({
+    id: 'gid://axonhub/UsageMonitorChannel/13',
+    name: 'monitor',
+    source: 'custom',
+    channelID: 'gid://axonhub/Channel/17',
+    channel: { id: 'gid://axonhub/Channel/4', name: 'binding-only', type: 'openai' },
+    quotaLimits: { items: [{ window: 'weekly', periodCost: 1.5, periodQuota: 6 }] },
+  });
+
+  assert.equal(normalized.channelID, 'gid://axonhub/Channel/17', 'the explicit attribution channel must survive normalization');
+  assert.equal(normalized.quotaLimits.items[0].periodQuota, 6, 'quota limits must survive normalization');
+  assert.equal(
+    normalizeChannel({ channelID: null, channel: { id: 'gid://axonhub/Channel/4' } }).channelID,
+    null,
+    'a binding channel must not replace an explicitly absent attribution channel'
+  );
 });
 
 test('Synthetic badge lists the hourly search quota without gating', () => {
@@ -1327,6 +1343,60 @@ test('mixed period quota rows get the dual-source hint and per-row provider mark
 test('period quota block is absent without priced rows and unpriced limits render nothing', () => {
   assert.equal(renderPeriodQuota([]), '', 'no limits: no block');
   assert.equal(renderPeriodQuota([{ window: 'search_hourly', usageRatio: 0.5 }]), '', 'a limit without period money is not a priced row');
+});
+
+test('bound monitors render period estimates while unbound monitors hide stale estimates', async () => {
+  const monitorSource = read('features/usage-monitor/data/usage-monitor.ts');
+  const monitorAst = ts.createSourceFile('usage-monitor.ts', monitorSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const normalizeNode = monitorAst.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'normalizeChannel');
+  assert.ok(normalizeNode, 'monitor normalization must exist');
+  const { normalizeChannel } = await loadTsModule(
+    ['const usageMonitorChannelSchema = { parse: (value) => value };', `export ${normalizeNode.getText(monitorAst)}`].join('\n')
+  );
+
+  const monitorLimitsNode = badgesAst.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'monitorQuotaLimits');
+  assert.ok(monitorLimitsNode, 'monitor quota-limit normalization must exist');
+  const { monitorQuotaLimits } = await loadTsModule(
+    ['const parseQuotaLimits = (quotaData) => quotaData?._limits ?? [];', `export ${monitorLimitsNode.getText(badgesAst)}`].join('\n')
+  );
+
+  const raw = {
+    id: 'gid://axonhub/UsageMonitorChannel/13',
+    name: 'monitor',
+    source: 'custom',
+    channelID: 'gid://axonhub/Channel/17',
+    channel: { id: 'gid://axonhub/Channel/4', name: 'binding-only', type: 'openai' },
+    quotaLimits: {
+      items: [
+        {
+          type: 'token',
+          status: 'available',
+          usageRatio: 0.25,
+          ready: true,
+          window: 'weekly',
+          periodStart: '2026-10-17T00:00:00Z',
+          periodCost: 1.5,
+          periodQuota: 6,
+        },
+      ],
+    },
+  };
+
+  const boundHtml = renderPeriodQuota(monitorQuotaLimits(normalizeChannel(raw)));
+  assert.ok(boundHtml.includes(enSystem['quota.label.period_quota']), 'a bound monitor must render the period quota heading');
+  assert.match(boundHtml, /€1\.50 used \/ ≈ €6\.00/, 'a bound monitor must render its estimated cost and quota');
+
+  const unboundHtml = renderPeriodQuota(
+    monitorQuotaLimits(
+      normalizeChannel({
+        ...raw,
+        channelID: null,
+        providerType: 'codex',
+        channel: { id: 'gid://axonhub/Channel/4', name: 'binding-only', type: 'openai' },
+      })
+    )
+  );
+  assert.equal(unboundHtml, '', 'binding channels and provider type must not resurrect stale period estimates');
 });
 
 test('period quota hint keys are aligned between en and zh-CN locales', () => {

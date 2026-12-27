@@ -321,6 +321,10 @@ function normalizeChannel(raw: any): UsageMonitorChannel {
     source: raw.source,
     providerType: raw.providerType || null,
     apiKey: raw.apiKey ?? null,
+    // The header quota popover uses this explicit attribution channel to decide
+    // whether periodCost/periodQuota estimates may be rendered. Binding channels
+    // and providerType must not substitute for it.
+    channelID: raw.channelID ?? null,
     channel: raw.channel ?? null,
     apiUrl: raw.apiURL ?? raw.apiUrl ?? '',
     apiMethod: raw.apiMethod ?? null,
